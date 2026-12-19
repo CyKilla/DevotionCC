@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account | Devotion Christian Clothing</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main>
+    <div class="page-head">
+      <h1>Your Account</h1>
+      <p>Sign in to view your orders or access Store Owner Admin.</p>
+    </div>
+
+    <div class="two" id="guestView">
+      <div class="panel">
+        <h3 style="margin-bottom:.8rem">Sign In</h3>
+        <div class="fld"><label>Email</label><input type="email" id="liEm"></div>
+        <div class="fld"><label>Password</label><input type="password" id="liPw"></div>
+        <button class="btn" onclick="doSignIn()">Sign In</button>
+      </div>
+      <div class="panel">
+        <h3 style="margin-bottom:.8rem">Create Account</h3>
+        <div class="fld"><label>Full Name</label><input id="rgNm"></div>
+        <div class="fld"><label>Email</label><input type="email" id="rgEm"></div>
+        <div class="fld"><label>Password (6+ characters)</label><input type="password" id="rgPw"></div>
+        <button class="btn gold" onclick="doSignUp()">Register</button>
+      </div>
+    </div>
+
+    <div id="memberView" style="display:none">
+      <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.8rem">
+        <div>
+          <h3 id="uName">Welcome</h3>
+          <div id="uEmail" style="font-size:.85rem;color:var(--mut)"></div>
+        </div>
+        <div style="display:flex;gap:.5rem">
+          <a id="admBtn" class="btn gold" href="admin.html" style="display:none">Open Admin Dashboard</a>
+          <button class="btn out" onclick="doSignOut()">Sign Out</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 style="margin-bottom:.8rem">Order History</h3>
+        <div id="ordList"></div>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+  <script>
+    async function doSignIn(){
+      const email = document.getElementById('liEm').value.trim();
+      const password = document.getElementById('liPw').value;
+      const {error} = await App.sb.auth.signInWithPassword({email, password});
+      if(error) return toast(error.message);
+      location.reload();
+    }
+
+    async function doSignUp(){
+      const full_name = document.getElementById('rgNm').value.trim();
+      const email = document.getElementById('rgEm').value.trim();
+      const password = document.getElementById('rgPw').value;
+      const {error} = await App.sb.auth.signUp({email, password, options:{data:{full_name}}});
+      if(error) return toast(error.message);
+      toast('Account created! Check your email if confirmation is enabled, or sign in.');
+      setTimeout(()=>location.reload(), 1200);
+    }
+
+    async function doSignOut(){
+      await App.sb.auth.signOut();
+      location.reload();
+    }
+
+    bootApp('account', async () => {
+      if(!App.user) return;
+      document.getElementById('guestView').style.display = 'none';
+      document.getElementById('memberView').style.display = 'block';
+      document.getElementById('uName').textContent = 'Welcome, ' + (App.user.user_metadata?.full_name || App.user.email);
+      document.getElementById('uEmail').textContent = App.user.email + (App.isAdmin ? ' · Store Owner' : '');
+      if(App.isAdmin) document.getElementById('admBtn').style.display = 'inline-block';
+
+      const {data} = await App.sb.from('orders').select('*').eq('customer_email', App.user.email).order('created_at',{ascending:false});
+      const box = document.getElementById('ordList');
+      if(!data || !data.length){
+        box.innerHTML = `<p style="color:var(--mut);font-size:.86rem">No orders placed under ${App.user.email} yet.</p>`;
+      } else {
+        box.innerHTML = `<table><thead><tr><th>Order</th><th>Status</th><th>Total</th><th>Track</th></tr></thead><tbody>` +
+          data.map(o=>`<tr><td><strong>${o.order_number}</strong></td><td>${o.status}</td><td>£${Number(o.total).toFixed(2)}</td><td><a style="color:var(--gold);font-weight:700" href="track.html?order=${o.order_number}">Track &rarr;</a></td></tr>`).join('') +
+          `</tbody></table>`;
+      }
+    });
+  </script>
+</body>
+</html>
