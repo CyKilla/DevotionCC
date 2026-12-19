@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop | Devotion Christian Clothing</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
+      <div class="page-head" style="margin-bottom:0">
+        <h1>Devotion Shop</h1>
+        <p>Heavyweight Christian clothing, mugs &amp; Scripture stationery.</p>
+      </div>
+      <span id="shopCnt" style="font-size:.86rem;color:var(--mut)"></span>
+    </div>
+
+    <div class="cats" id="catBar">
+      <button class="cbtn active" data-c="ALL" onclick="setCat('ALL')">ALL</button>
+      <button class="cbtn" data-c="HOODIES" onclick="setCat('HOODIES')">HOODIES</button>
+      <button class="cbtn" data-c="SWEATSHIRTS" onclick="setCat('SWEATSHIRTS')">SWEATSHIRTS</button>
+      <button class="cbtn" data-c="T-SHIRTS" onclick="setCat('T-SHIRTS')">T-SHIRTS</button>
+      <button class="cbtn" data-c="HOMEWARE" onclick="setCat('HOMEWARE')">HOMEWARE</button>
+      <button class="cbtn" data-c="STATIONERY" onclick="setCat('STATIONERY')">STATIONERY</button>
+    </div>
+
+    <div class="grid" id="shopGrid"></div>
+  </main>
+  <div id="siteFooter"></div>
+
+  <script>
+    let currentCat = new URLSearchParams(location.search).get('cat') || 'ALL';
+
+    function setCat(c){
+      currentCat = c;
+      document.querySelectorAll('#catBar .cbtn').forEach(b => b.classList.toggle('active', b.dataset.c === c));
+      const list = c === 'ALL' ? App.products : App.products.filter(p => p.category === c);
+      document.getElementById('shopCnt').textContent = `${list.length} item(s)`;
+      document.getElementById('shopGrid').innerHTML = list.length
+        ? list.map(productCardHTML).join('')
+        : `<p style="color:var(--mut)">No products in this department yet.</p>`;
+    }
+
+    bootApp('shop', async () => {
+      await fetchProducts();
+      setCat(currentCat);
+    });
+  </script>
+</body>
+</html>

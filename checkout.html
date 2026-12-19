@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout | Devotion Christian Clothing</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main>
+    <div class="page-head">
+      <h1>Checkout</h1>
+      <p>Free UK delivery on orders over £60 (£3.95 standard UK shipping under £60).</p>
+    </div>
+
+    <div class="two" id="checkoutWrap">
+      <div class="panel">
+        <h3 style="margin-bottom:.8rem">Delivery Details</h3>
+        <div class="fld"><label>Full Name</label><input id="ckNm" placeholder="Craig ..."></div>
+        <div class="fld"><label>Email Address</label><input type="email" id="ckEm" placeholder="you@example.com"></div>
+        <div class="fld"><label>UK Delivery Address &amp; Postcode</label><textarea id="ckAd" rows="3" placeholder="Street, Town/City, Postcode"></textarea></div>
+        <button class="btn gold" style="width:100%" onclick="submitOrder()">Complete Order</button>
+      </div>
+      <div class="panel">
+        <h3 style="margin-bottom:.8rem">Order Summary</h3>
+        <div id="ckSum"></div>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+
+  <script>
+    window.renderCheckoutSummary = function(){
+      const box = document.getElementById('ckSum');
+      if(!App.bag.length){
+        box.innerHTML = `<p style="color:var(--mut);margin-bottom:1rem">Your bag is empty.</p><a class="btn" href="shop.html">Browse Shop</a>`;
+        return;
+      }
+      const sub = App.bag.reduce((s,i)=>s+i.price*i.qty, 0);
+      const ship = sub >= 60 ? 0 : 3.95;
+      const tot = sub + ship;
+      box.innerHTML = App.bag.map(i=>`
+        <div style="display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--bdr);font-size:.86rem">
+          <span>${i.qty}x ${i.title} (${i.opt})</span>
+          <strong>£${(i.price*i.qty).toFixed(2)}</strong>
+        </div>`).join('') + `
+        <div style="display:flex;justify-content:space-between;padding:.5rem 0;font-size:.86rem;color:var(--mut)">
+          <span>UK Delivery</span><span>${ship===0?'FREE':'£'+ship.toFixed(2)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding-top:.6rem;font-size:1.05rem;font-weight:700">
+          <span>Total</span><span>£${tot.toFixed(2)}</span>
+        </div>`;
+    };
+
+    async function submitOrder(){
+      if(!App.bag.length) return toast('Your bag is empty');
+      const nm = document.getElementById('ckNm').value.trim();
+      const em = document.getElementById('ckEm').value.trim();
+      const ad = document.getElementById('ckAd').value.trim();
+      if(!nm || !em || !ad) return toast('Please fill in all delivery fields');
+
+      const sub = App.bag.reduce((s,i)=>s+i.price*i.qty, 0);
+      const total = sub + (sub >= 60 ? 0 : 3.95);
+      const orderId = 'DEV-' + Math.floor(1000 + Math.random()*9000);
+
+      if(App.sb){
+        const {error} = await App.sb.from('orders').insert({
+          order_number: orderId,
+          customer_name: nm,
+          customer_email: em.toLowerCase(),
+          shipping_address: ad,
+          items: App.bag,
+          total: total,
+          status: 'Order Placed'
+        });
+        if(error) return toast('Error: ' + error.message);
+      }
+      App.bag = [];
+      saveBag();
+      location.href = `track.html?order=${orderId}`;
+    }
+
+    bootApp('shop', async () => {
+      if(App.user){
+        document.getElementById('ckEm').value = App.user.email || '';
+        document.getElementById('ckNm').value = App.user.user_metadata?.full_name || '';
+      }
+      renderCheckoutSummary();
+    });
+  </script>
+</body>
+</html>
