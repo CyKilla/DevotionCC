@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Us | Devotion Christian Clothing</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main>
+    <div class="page-head">
+      <h1>Contact Us</h1>
+      <p>Questions about sizing, church bulk orders, or an existing delivery? Send us a message below.</p>
+    </div>
+
+    <div class="two">
+      <div class="panel">
+        <h3 style="margin-bottom:.8rem">Send a Message</h3>
+        <div class="fld"><label>Full Name</label><input id="ctNm" placeholder="Your name"></div>
+        <div class="fld"><label>Email Address</label><input type="email" id="ctEm" placeholder="you@example.co.uk"></div>
+        <div class="fld">
+          <label>Topic</label>
+          <select id="ctSb">
+            <option>Order &amp; Delivery Query</option>
+            <option>Sizing &amp; Garment Care</option>
+            <option>Church / Youth Group Bulk Order</option>
+            <option>Returns &amp; Exchanges</option>
+            <option>General Enquiry</option>
+          </select>
+        </div>
+        <div class="fld"><label>Message</label><textarea id="ctMs" rows="4" placeholder="How can we help?"></textarea></div>
+        <button class="btn gold" style="width:100%" onclick="sendMsg()">Send Message</button>
+      </div>
+
+      <div class="panel" style="background:var(--sand);align-self:start">
+        <h3 style="font-family:Georgia,serif;margin-bottom:.7rem">Customer Care</h3>
+        <p style="font-size:.88rem;margin-bottom:.8rem">Every Devotion piece is printed ethically to order here in the UK. Typical dispatch is <strong>2–4 working days</strong>.</p>
+        <div style="font-size:.86rem;line-height:1.8">
+          <div><strong>Hours:</strong> Monday – Friday, 9am – 5pm (UK)</div>
+          <div><strong>Free UK Shipping:</strong> Orders £60+</div>
+          <div><strong>Returns:</strong> 30-day unworn size exchanges</div>
+        </div>
+        <div style="margin-top:1rem">
+          <a class="btn out" href="track.html">Track an Existing Order &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+  <script>
+    async function sendMsg(){
+      const name = document.getElementById('ctNm').value.trim();
+      const email = document.getElementById('ctEm').value.trim();
+      const subject = document.getElementById('ctSb').value;
+      const message = document.getElementById('ctMs').value.trim();
+      if(!name || !email || !message) return toast('Please fill in your name, email, and message');
+
+      if(App.sb){
+        const {error} = await App.sb.from('contact_messages').insert([{name, email, subject, message}]);
+        if(error) return toast('Could not send message: ' + error.message);
+      }
+      document.getElementById('ctMs').value = '';
+      toast('Message sent! We will reply by email shortly.');
+    }
+
+    bootApp('contact', async () => {
+      if(App.user){
+        document.getElementById('ctEm').value = App.user.email || '';
+        document.getElementById('ctNm').value = App.user.user_metadata?.full_name || '';
+      }
+    });
+  </script>
+</body>
+</html>

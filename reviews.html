@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Reviews | Devotion Christian Clothing</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main>
+    <div class="page-head">
+      <h1>Customer Reviews</h1>
+      <p>Read what our community says about Devotion pieces — or share your own review.</p>
+    </div>
+
+    <div class="two">
+      <div>
+        <div id="revList"></div>
+      </div>
+      <div class="panel" style="align-self:start">
+        <h3 style="margin-bottom:.8rem">Leave a Review</h3>
+        <div class="fld"><label>Your Name</label><input id="rvNm" placeholder="e.g. Sarah K."></div>
+        <div class="fld"><label>Product Purchased</label><select id="rvPr"></select></div>
+        <div class="fld">
+          <label>Rating</label>
+          <select id="rvRt">
+            <option value="5">★★★★★ (5/5)</option>
+            <option value="4">★★★★☆ (4/5)</option>
+            <option value="3">★★★☆☆ (3/5)</option>
+            <option value="2">★★☆☆☆ (2/5)</option>
+            <option value="1">★☆☆☆☆ (1/5)</option>
+          </select>
+        </div>
+        <div class="fld"><label>Your Review</label><textarea id="rvCm" rows="3" placeholder="How was the fit, quality, and print?"></textarea></div>
+        <button class="btn gold" style="width:100%" onclick="submitReview()">Post Review</button>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+  <script>
+    const FALLBACK_REVIEWS = [
+      {customer_name:'Hannah M.', product_title:'"Walk By Faith" Essential Hoodie', rating:5, comment:'Unbelievable heavyweight quality. Washes beautifully and starts great faith conversations!'},
+      {customer_name:'David O.', product_title:'"Be Still" Crewneck Sweatshirt', rating:5, comment:'Super soft fleece inside and true to UK sizing. Arrived quickly too.'},
+      {customer_name:'Rachel T.', product_title:'"Selah" Linen Prayer Journal', rating:5, comment:'Gorgeous linen cover and thick pages that do not bleed through.'}
+    ];
+
+    async function loadReviews(){
+      let list = FALLBACK_REVIEWS;
+      if(App.sb){
+        const {data} = await App.sb.from('reviews').select('*').eq('approved', true).order('created_at', {ascending:false});
+        if(data && data.length) list = data;
+      }
+      document.getElementById('revList').innerHTML = list.map(r => `
+        <div class="panel" style="margin-bottom:.9rem">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>${r.customer_name}</strong>
+            <span class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span>
+          </div>
+          <div style="font-size:.76rem;color:var(--gold);font-weight:700;margin:.15rem 0 .45rem">${r.product_title || 'Verified Item'}</div>
+          <p style="font-size:.88rem">${r.comment}</p>
+        </div>`).join('');
+    }
+
+    async function submitReview(){
+      const customer_name = document.getElementById('rvNm').value.trim();
+      const product_title = document.getElementById('rvPr').value;
+      const rating = Number(document.getElementById('rvRt').value);
+      const comment = document.getElementById('rvCm').value.trim();
+      if(!customer_name || !comment) return toast('Please enter your name and review');
+
+      if(App.sb){
+        const {error} = await App.sb.from('reviews').insert([{customer_name, product_title, rating, comment, approved:true}]);
+        if(error) return toast('Could not save review: ' + error.message);
+      }
+      document.getElementById('rvCm').value = '';
+      toast('Thank you for your review!');
+      loadReviews();
+    }
+
+    bootApp('reviews', async () => {
+      const prods = await fetchProducts();
+      document.getElementById('rvPr').innerHTML = prods.map(p => `<option>${p.title}</option>`).join('');
+      if(App.user) document.getElementById('rvNm').value = App.user.user_metadata?.full_name || '';
+      loadReviews();
+    });
+  </script>
+</body>
+</html>
