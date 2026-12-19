@@ -106,7 +106,7 @@ footer{background:var(--ink);color:#dce1e8;padding:1.8rem 1rem;text-align:center
         <button class="cbtn" onclick="openCat('SWEATSHIRTS')">SWEATSHIRTS</button>
         <button class="cbtn" onclick="openCat('T-SHIRTS')">T-SHIRTS</button>
         <button class="cbtn" onclick="openCat('HOMEWARE')">HOMEWARE</button>
-        <button class="cbtn" onclick="openCat('STATIONARY')">STATIONARY</button>
+        <button class="cbtn" onclick="openCat('STATIONERY')">STATIONERY</button>
       </div>
     </div>
   </section>
@@ -122,7 +122,7 @@ footer{background:var(--ink);color:#dce1e8;padding:1.8rem 1rem;text-align:center
       <button class="cbtn" data-c="SWEATSHIRTS" onclick="filterCat('SWEATSHIRTS')">SWEATSHIRTS</button>
       <button class="cbtn" data-c="T-SHIRTS" onclick="filterCat('T-SHIRTS')">T-SHIRTS</button>
       <button class="cbtn" data-c="HOMEWARE" onclick="filterCat('HOMEWARE')">HOMEWARE</button>
-      <button class="cbtn" data-c="STATIONARY" onclick="filterCat('STATIONARY')">STATIONARY</button>
+      <button class="cbtn" data-c="STATIONERY" onclick="filterCat('STATIONERY')">STATIONERY</button>
     </div>
     <div class="grid" id="shopGrid"></div>
   </section>
@@ -190,7 +190,7 @@ footer{background:var(--ink);color:#dce1e8;padding:1.8rem 1rem;text-align:center
           <input type="hidden" id="pId">
           <div class="fld"><label>Title</label><input id="pTit"></div>
           <div class="fld"><label>Category</label>
-            <select id="pCat"><option>HOODIES</option><option>SWEATSHIRTS</option><option>T-SHIRTS</option><option>HOMEWARE</option><option>STATIONARY</option></select>
+            <select id="pCat"><option>HOODIES</option><option>SWEATSHIRTS</option><option>T-SHIRTS</option><option>HOMEWARE</option><option>STATIONERY</option></select>
           </div>
           <div class="fld"><label>Price (£)</label><input type="number" step="0.01" id="pPrc"></div>
           <div class="fld"><label>Front Graphic Text</label><input id="pGrp"></div>
@@ -245,7 +245,7 @@ const FALLBACK_PRODUCTS = [
   {id:103,title:'"Be Still" Crewneck Sweatshirt',category:'SWEATSHIRTS',price:42,graphic_text:'BE STILL & KNOW',verse:'Psalm 46:10',bg_color:'#215a63',description:'Soft brushed organic cotton sweatshirt.',featured:true},
   {id:104,title:'"Steadfast" Heavyweight Tee',category:'T-SHIRTS',price:26,graphic_text:'STEADFAST',verse:'1 Corinthians 15:58',bg_color:'#2c3539',description:'240gsm boxy-fit organic cotton tee.',featured:true},
   {id:105,title:'"Daily Bread" Ceramic Mug',category:'HOMEWARE',price:15,graphic_text:'DAILY BREAD',verse:'Matthew 6:11',bg_color:'#8c6239',description:'12oz speckled stoneware mug.',featured:false},
-  {id:106,title:'"Selah" Linen Prayer Journal',category:'STATIONARY',price:18,graphic_text:'SELAH JOURNAL',verse:'Psalm 119:105',bg_color:'#4a5d4e',description:'Hardcover 160-page lined devotional notebook.',featured:false}
+  {id:106,title:'"Selah" Linen Prayer Journal',category:'STATIONERY',price:18,graphic_text:'SELAH JOURNAL',verse:'Psalm 119:105',bg_color:'#4a5d4e',description:'Hardcover 160-page lined devotional notebook.',featured:false}
 ];
 
 let sb = null, products = [...FALLBACK_PRODUCTS], bag = [], user = null, isAdmin = false, curCat = 'ALL';
@@ -301,7 +301,7 @@ async function setSession(u){
 }
 
 function optsFor(cat){
-  return (cat==='HOMEWARE'||cat==='STATIONARY') ? ['Standard'] : ['Size S','Size M','Size L','Size XL','Size XXL'];
+  return (cat==='HOMEWARE'||cat==='STATIONERY') ? ['Standard'] : ['Size S','Size M','Size L','Size XL','Size XXL'];
 }
 
 function cardHTML(p){
