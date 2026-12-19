@@ -14,16 +14,18 @@
   <main>
     <div class="page-head">
       <h1>Checkout</h1>
-      <p>Free UK delivery on orders over £60 (£3.95 standard UK shipping under £60).</p>
+      <p>Free UK delivery automatically applied on orders £60 and over.</p>
     </div>
+
+    <div id="doneBox" class="panel" style="display:none;text-align:center;padding:2.2rem"></div>
 
     <div class="two" id="checkoutWrap">
       <div class="panel">
         <h3 style="margin-bottom:.8rem">Delivery Details</h3>
-        <div class="fld"><label>Full Name</label><input id="ckNm" placeholder="Craig ..."></div>
-        <div class="fld"><label>Email Address</label><input type="email" id="ckEm" placeholder="you@example.com"></div>
-        <div class="fld"><label>UK Delivery Address &amp; Postcode</label><textarea id="ckAd" rows="3" placeholder="Street, Town/City, Postcode"></textarea></div>
-        <button class="btn gold" style="width:100%" onclick="submitOrder()">Complete Order</button>
+        <div class="fld"><label>Full Name</label><input id="ckNm" placeholder="Jane Doe"></div>
+        <div class="fld"><label>Email Address</label><input type="email" id="ckEm" placeholder="you@example.co.uk"></div>
+        <div class="fld"><label>UK Delivery Address &amp; Postcode</label><textarea id="ckAd" rows="3" placeholder="12 High Street, London, SW1A 1AA"></textarea></div>
+        <button class="btn gold" style="width:100%" onclick="placeOrder()">Complete Order</button>
       </div>
       <div class="panel">
         <h3 style="margin-bottom:.8rem">Order Summary</h3>
@@ -32,59 +34,66 @@
     </div>
   </main>
   <div id="siteFooter"></div>
-
   <script>
     window.renderCheckoutSummary = function(){
-      const box = document.getElementById('ckSum');
+      const el = document.getElementById('ckSum');
       if(!App.bag.length){
-        box.innerHTML = `<p style="color:var(--mut);margin-bottom:1rem">Your bag is empty.</p><a class="btn" href="shop.html">Browse Shop</a>`;
+        el.innerHTML = `<p style="color:var(--mut);margin-bottom:.8rem">Your bag is empty.</p><a class="btn out" href="shop.html">Browse Shop</a>`;
         return;
       }
       const sub = App.bag.reduce((s,i)=>s+i.price*i.qty, 0);
-      const ship = sub >= 60 ? 0 : 3.95;
+      const ship = sub >= 60 ? 0 : 4.50;
       const tot = sub + ship;
-      box.innerHTML = App.bag.map(i=>`
-        <div style="display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--bdr);font-size:.86rem">
+      el.innerHTML = App.bag.map(i=>`
+        <div style="display:flex;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--bdr);font-size:.86rem">
           <span>${i.qty}x ${i.title} (${i.opt})</span>
           <strong>£${(i.price*i.qty).toFixed(2)}</strong>
         </div>`).join('') + `
         <div style="display:flex;justify-content:space-between;padding:.5rem 0;font-size:.86rem;color:var(--mut)">
           <span>UK Delivery</span><span>${ship===0?'FREE':'£'+ship.toFixed(2)}</span>
         </div>
-        <div style="display:flex;justify-content:space-between;padding-top:.6rem;font-size:1.05rem;font-weight:700">
+        <div style="display:flex;justify-content:space-between;padding-top:.5rem;font-size:1.05rem;font-weight:700">
           <span>Total</span><span>£${tot.toFixed(2)}</span>
         </div>`;
     };
 
-    async function submitOrder(){
+    async function placeOrder(){
       if(!App.bag.length) return toast('Your bag is empty');
-      const nm = document.getElementById('ckNm').value.trim();
-      const em = document.getElementById('ckEm').value.trim();
-      const ad = document.getElementById('ckAd').value.trim();
-      if(!nm || !em || !ad) return toast('Please fill in all delivery fields');
+      const name = document.getElementById('ckNm').value.trim();
+      const email = document.getElementById('ckEm').value.trim();
+      const address = document.getElementById('ckAd').value.trim();
+      if(!name || !email || !address) return toast('Please fill in all delivery fields');
 
       const sub = App.bag.reduce((s,i)=>s+i.price*i.qty, 0);
-      const total = sub + (sub >= 60 ? 0 : 3.95);
-      const orderId = 'DEV-' + Math.floor(1000 + Math.random()*9000);
+      const total = sub + (sub >= 60 ? 0 : 4.50);
+      const orderNo = 'DEV-' + Math.floor(1000 + Math.random()*9000);
 
       if(App.sb){
-        const {error} = await App.sb.from('orders').insert({
-          order_number: orderId,
-          customer_name: nm,
-          customer_email: em.toLowerCase(),
-          shipping_address: ad,
+        const {error} = await App.sb.from('orders').insert([{
+          order_number: orderNo,
+          user_id: App.user ? App.user.id : null,
+          customer_name: name,
+          customer_email: email,
+          shipping_address: address,
           items: App.bag,
           total: total,
           status: 'Order Placed'
-        });
-        if(error) return toast('Error: ' + error.message);
+        }]);
+        if(error) return toast('Could not save order: ' + error.message);
       }
+
       App.bag = [];
       saveBag();
-      location.href = `track.html?order=${orderId}`;
+      document.getElementById('checkoutWrap').style.display = 'none';
+      const done = document.getElementById('doneBox');
+      done.style.display = 'block';
+      done.innerHTML = `
+        <h2 style="font-family:Georgia,serif;margin-bottom:.5rem">Thank You, ${name}!</h2>
+        <p style="margin-bottom:1rem">Your order <strong>${orderNo}</strong> has been received and is being prepared.</p>
+        <a class="btn gold" href="track.html?order=${orderNo}">Track Order ${orderNo}</a>`;
     }
 
-    bootApp('shop', async () => {
+    bootApp('checkout', async () => {
       if(App.user){
         document.getElementById('ckEm').value = App.user.email || '';
         document.getElementById('ckNm').value = App.user.user_metadata?.full_name || '';

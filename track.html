@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Order | Devotion Christian Clothing</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main>
+    <div class="panel" style="max-width:640px;margin:0 auto">
+      <h1 style="font-family:Georgia,serif;font-size:1.65rem;margin-bottom:.35rem">Track Your Order</h1>
+      <p style="font-size:.88rem;color:var(--mut);margin-bottom:1rem">Enter your Order Reference (for example <strong>DEV-1001</strong>).</p>
+      <div style="display:flex;gap:.5rem;margin-bottom:1rem">
+        <input id="trkIn" placeholder="DEV-1001" style="flex:1;padding:.55rem .75rem;border:1px solid var(--bdr);border-radius:7px">
+        <button class="btn" onclick="lookupOrder()">Track</button>
+      </div>
+      <div id="trkOut"></div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+  <script>
+    const STAGES = ['Order Placed','Printing','Dispatched','Delivered'];
+
+    async function lookupOrder(){
+      const code = document.getElementById('trkIn').value.trim().toUpperCase();
+      const out = document.getElementById('trkOut');
+      if(!code) return toast('Enter an order reference');
+      let ord = null;
+      if(App.sb){
+        const {data} = await App.sb.from('orders').select('*').eq('order_number', code).maybeSingle();
+        ord = data;
+      }
+      if(!ord && code === 'DEV-1001'){
+        ord = {order_number:'DEV-1001', customer_name:'Sample Customer', status:'Printing', total:48};
+      }
+      if(!ord){
+        out.innerHTML = `<p style="color:var(--err);font-size:.88rem">No order found matching <strong>${code}</strong>.</p>`;
+        return;
+      }
+      const idx = Math.max(0, STAGES.indexOf(ord.status));
+      out.innerHTML = `
+        <div style="border-top:1px solid var(--bdr);padding-top:1rem">
+          <div style="display:flex;justify-content:space-between;font-size:.9rem">
+            <strong>${ord.order_number} · ${ord.customer_name}</strong>
+            <span>£${Number(ord.total).toFixed(2)}</span>
+          </div>
+          <div class="steps">
+            ${STAGES.map((s,i)=>`<div class="step ${i<=idx?'done':''}">${s}</div>`).join('')}
+          </div>
+          <div style="font-size:.84rem;color:var(--mut)">Current status: <strong>${ord.status}</strong></div>
+        </div>`;
+    }
+
+    bootApp('track', async () => {
+      const q = new URLSearchParams(location.search).get('order');
+      if(q){
+        document.getElementById('trkIn').value = q;
+        lookupOrder();
+      }
+    });
+  </script>
+</body>
+</html>

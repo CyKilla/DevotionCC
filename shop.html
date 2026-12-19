@@ -12,10 +12,10 @@
 <body>
   <div id="siteHeader"></div>
   <main>
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
-      <div class="page-head" style="margin-bottom:0">
+    <div class="page-head" style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.5rem">
+      <div>
         <h1>Devotion Shop</h1>
-        <p>Heavyweight Christian clothing, mugs &amp; Scripture stationery.</p>
+        <p>Ethically made apparel, homeware, and Scripture stationery.</p>
       </div>
       <span id="shopCnt" style="font-size:.86rem;color:var(--mut)"></span>
     </div>
@@ -32,14 +32,15 @@
     <div class="grid" id="shopGrid"></div>
   </main>
   <div id="siteFooter"></div>
-
   <script>
-    let currentCat = new URLSearchParams(location.search).get('cat') || 'ALL';
+    let curCat = new URLSearchParams(location.search).get('cat') || 'ALL';
 
-    function setCat(c){
-      currentCat = c;
-      document.querySelectorAll('#catBar .cbtn').forEach(b => b.classList.toggle('active', b.dataset.c === c));
-      const list = c === 'ALL' ? App.products : App.products.filter(p => p.category === c);
+    function setCat(cat){
+      curCat = cat;
+      document.querySelectorAll('#catBar .cbtn').forEach(b => {
+        b.classList.toggle('active', b.dataset.c === cat);
+      });
+      const list = cat === 'ALL' ? App.products : App.products.filter(p => p.category === cat);
       document.getElementById('shopCnt').textContent = `${list.length} item(s)`;
       document.getElementById('shopGrid').innerHTML = list.length
         ? list.map(productCardHTML).join('')
@@ -48,7 +49,7 @@
 
     bootApp('shop', async () => {
       await fetchProducts();
-      setCat(currentCat);
+      setCat(curCat);
     });
   </script>
 </body>
