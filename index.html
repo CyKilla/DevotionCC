@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Devotion Christian Clothing</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f8f6f2;--surf:#fff;--ink:#17263c;--mut:#646b75;--gold:#b88b4a;--teal:#215a63;--sand:#eee9df;--bdr:#e2dcd0;--ok:#286646}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;min-height:100vh;display:flex;flex-direction:column}
+.bar{background:var(--ink);color:#f6f2ea;text-align:center;font-size:.76rem;letter-spacing:.08em;padding:.45rem}
+.setup{background:#fff8e6;border-bottom:1px solid #e6cf93;padding:.7rem 1rem;display:none}
+.setup-in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;font-size:.82rem}
+.setup-in input{padding:.4rem .6rem;border:1px solid var(--bdr);border-radius:6px;flex:1;min-width:190px}
+header{background:var(--surf);border-bottom:1px solid var(--bdr);position:sticky;top:0;z-index:30}
+.nav{max-width:1180px;margin:0 auto;padding:.8rem 1.2rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:.75rem;cursor:pointer}
+.word{font-family:Georgia,serif;font-size:1.4rem;font-weight:700;letter-spacing:.13em;display:flex;align-items:center}
+.sub{font-size:.62rem;letter-spacing:.18em;color:var(--gold);font-weight:700;text-transform:uppercase;display:block}
+.links{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
+.nbtn{background:none;border:none;font-weight:600;color:var(--ink);cursor:pointer;padding:.3rem .4rem;border-bottom:2px solid transparent}
+.nbtn.active,.nbtn:hover{color:var(--gold);border-bottom-color:var(--gold)}
+.btn{background:var(--ink);color:#fff;border:none;padding:.5rem 1rem;border-radius:99px;font-size:.83rem;font-weight:600;cursor:pointer}
+.btn.gold{background:var(--gold)}
+.btn.out{background:transparent;color:var(--ink);border:1px solid var(--bdr)}
+main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:1.4rem 1.2rem 3rem}
+.view{display:none}.view.active{display:block}
+.hero{background:linear-gradient(135deg,#17263c,#215a63 55%,#7d2432);color:#fff;border-radius:14px;padding:3.2rem 1.5rem;text-align:center;margin-bottom:2.2rem}
+.hero h1{font-family:Georgia,serif;font-size:clamp(1.9rem,4vw,3rem);margin:.5rem 0 .8rem}
+.hero p{max-width:540px;margin:0 auto 1.4rem;opacity:.92}
+.cats{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0 1.5rem}
+.cbtn{background:var(--surf);border:1px solid var(--bdr);padding:.45rem 1rem;border-radius:99px;font-size:.8rem;font-weight:700;cursor:pointer}
+.cbtn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:1.2rem}
+.card{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.prev{height:195px;padding:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;position:relative;background-size:cover;background-position:center}
+.tag{position:absolute;top:8px;left:8px;background:rgba(255,255,255,.92);color:var(--ink);font-size:.66rem;font-weight:700;padding:.2rem .5rem;border-radius:5px}
+.cbody{padding:1rem;display:flex;flex-direction:column;flex:1}
+.cdesc{font-size:.82rem;color:var(--mut);margin:.3rem 0 .8rem;flex:1}
+.sel{width:100%;padding:.4rem;border:1px solid var(--bdr);border-radius:6px;margin-bottom:.7rem;background:var(--bg)}
+.cfoot{display:flex;justify-content:space-between;align-items:center;padding-top:.65rem;border-top:1px solid var(--bdr)}
+.panel{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;padding:1.4rem;margin-bottom:1.2rem}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem}
+.fld{margin-bottom:.75rem}.fld label{display:block;font-size:.78rem;font-weight:600;margin-bottom:.2rem}
+.fld input,.fld select,.fld textarea{width:100%;padding:.5rem .65rem;border:1px solid var(--bdr);border-radius:7px;font:inherit;font-size:.86rem}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin:1rem 0}
+.step{padding:.55rem .3rem;text-align:center;border-radius:6px;background:var(--bg);font-size:.75rem;font-weight:600;color:var(--mut)}
+.step.done{background:var(--ok);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th,td{border-bottom:1px solid var(--bdr);padding:.5rem .4rem;text-align:left}
+.bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40}.bg.open{display:block}
+.drw{position:fixed;top:0;right:-400px;width:100%;max-width:370px;height:100%;background:var(--surf);z-index:50;padding:1.2rem;display:flex;flex-direction:column;transition:right .22s}.drw.open{right:0}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--ink);color:#fff;padding:.65rem 1rem;border-radius:8px;font-size:.84rem;display:none;z-index:90}
+footer{background:var(--ink);color:#dce1e8;padding:1.8rem 1rem;text-align:center;font-size:.82rem}
+</style>
+</head>
+<body>
+<div class="bar">FREE UK DELIVERY OVER £60 · PRINTED ETHICALLY TO ORDER</div>
+
+<div class="setup" id="setupBar">
+  <div class="setup-in">
+    <strong>Supabase Setup:</strong>
+    <input id="inUrl" placeholder="https://xxxx.supabase.co">
+    <input id="inKey" placeholder="Supabase anon public key">
+    <button class="btn gold" onclick="saveConn()">Connect</button>
+  </div>
+</div>
+
+<header>
+  <nav class="nav">
+    <div class="brand" onclick="go('home')">
+      <svg width="44" height="44" viewBox="0 0 80 80" fill="none">
+        <path d="M24 14H44C60 14 69 25 69 41C69 57 59 68 43 68H35V34" stroke="#17263c" stroke-width="5" stroke-linecap="round"/>
+        <path d="M31 20H37V30H46V36H37V51H31V36H22V30H31Z" fill="#b88b4a"/>
+      </svg>
+      <div>
+        <div class="word">DEVOTION</div>
+        <span class="sub">Christian Clothing</span>
+      </div>
+    </div>
+    <div class="links">
+      <button class="nbtn active" id="n-home" onclick="go('home')">Home</button>
+      <button class="nbtn" id="n-shop" onclick="openCat('ALL')">Shop</button>
+      <button class="nbtn" id="n-track" onclick="go('track')">Track Order</button>
+      <button class="nbtn" id="n-account" onclick="go('account')">Account</button>
+      <button class="btn" id="bagBtn" onclick="openBag(true)">Bag (0)</button>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="view active" id="v-home">
+    <div class="hero">
+      <div style="font-size:.74rem;letter-spacing:.2em;color:#ebd09e">DEVOTION CHRISTIAN CLOTHING</div>
+      <h1>Wear Your Faith Daily.</h1>
+      <p>Heavyweight Christian apparel, homeware, and Scripture stationery crafted to order.</p>
+      <button class="btn gold" onclick="openCat('ALL')">Shop Collection &rarr;</button>
+    </div>
+    <h2 style="font-family:Georgia,serif;margin-bottom:1rem">Featured Collection</h2>
+    <div class="grid" id="featGrid"></div>
+    <div class="panel" style="margin-top:2.2rem;background:var(--sand);text-align:center">
+      <h3 style="font-family:Georgia,serif;margin-bottom:.6rem">Shop by Department</h3>
+      <div class="cats" style="justify-content:center;margin-bottom:0">
+        <button class="cbtn" onclick="openCat('HOODIES')">HOODIES</button>
+        <button class="cbtn" onclick="openCat('SWEATSHIRTS')">SWEATSHIRTS</button>
+        <button class="cbtn" onclick="openCat('T-SHIRTS')">T-SHIRTS</button>
+        <button class="cbtn" onclick="openCat('HOMEWARE')">HOMEWARE</button>
+        <button class="cbtn" onclick="openCat('STATIONARY')">STATIONARY</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-shop">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="font-family:Georgia,serif">Devotion Shop</h2>
+      <span id="shopCnt" style="font-size:.85rem;color:var(--mut)"></span>
+    </div>
+    <div class="cats" id="catBar">
+      <button class="cbtn active" data-c="ALL" onclick="filterCat('ALL')">ALL</button>
+      <button class="cbtn" data-c="HOODIES" onclick="filterCat('HOODIES')">HOODIES</button>
+      <button class="cbtn" data-c="SWEATSHIRTS" onclick="filterCat('SWEATSHIRTS')">SWEATSHIRTS</button>
+      <button class="cbtn" data-c="T-SHIRTS" onclick="filterCat('T-SHIRTS')">T-SHIRTS</button>
+      <button class="cbtn" data-c="HOMEWARE" onclick="filterCat('HOMEWARE')">HOMEWARE</button>
+      <button class="cbtn" data-c="STATIONARY" onclick="filterCat('STATIONARY')">STATIONARY</button>
+    </div>
+    <div class="grid" id="shopGrid"></div>
+  </section>
+
+  <section class="view" id="v-track">
+    <div class="panel" style="max-width:620px;margin:0 auto">
+      <h3 style="margin-bottom:.5rem">Track Your Order</h3>
+      <p style="font-size:.85rem;color:var(--mut);margin-bottom:1rem">Enter your Order ID (try <strong>DEV-1001</strong>).</p>
+      <div style="display:flex;gap:.5rem;margin-bottom:1rem">
+        <input id="trkIn" placeholder="DEV-1001" style="flex:1;padding:.5rem .7rem;border:1px solid var(--bdr);border-radius:7px">
+        <button class="btn" onclick="trackOrd()">Track</button>
+      </div>
+      <div id="trkOut"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-account">
+    <div id="guestBox" class="two">
+      <div class="panel">
+        <h3 style="margin-bottom:.8rem">Sign In</h3>
+        <div class="fld"><label>Email</label><input type="email" id="liEm"></div>
+        <div class="fld"><label>Password</label><input type="password" id="liPw"></div>
+        <button class="btn" onclick="signIn()">Sign In</button>
+      </div>
+      <div class="panel">
+        <h3 style="margin-bottom:.8rem">Create Account</h3>
+        <div class="fld"><label>Full Name</label><input id="rgNm"></div>
+        <div class="fld"><label>Email</label><input type="email" id="rgEm"></div>
+        <div class="fld"><label>Password (6+ chars)</label><input type="password" id="rgPw"></div>
+        <button class="btn gold" onclick="signUp()">Register</button>
+      </div>
+    </div>
+    <div id="userBox" style="display:none">
+      <div class="panel" style="display:flex;justify-content:space-between;align-items:center">
+        <div><h3 id="uGreet">Welcome</h3><div id="uMail" style="font-size:.84rem;color:var(--mut)"></div></div>
+        <button class="btn out" onclick="signOutUser()">Sign Out</button>
+      </div>
+      <div class="panel"><h3 style="margin-bottom:.8rem">Your Orders</h3><div id="uOrds"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-checkout">
+    <div class="two">
+      <div class="panel">
+        <h3 style="margin-bottom:.8rem">Delivery Details</h3>
+        <div class="fld"><label>Full Name</label><input id="ckNm"></div>
+        <div class="fld"><label>Email</label><input type="email" id="ckEm"></div>
+        <div class="fld"><label>UK Address &amp; Postcode</label><textarea id="ckAd" rows="3"></textarea></div>
+        <button class="btn gold" style="width:100%" onclick="submitOrder()">Complete Order</button>
+      </div>
+      <div class="panel"><h3 style="margin-bottom:.8rem">Order Summary</h3><div id="ckSum"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-admin">
+    <div id="admLock" class="panel" style="max-width:500px;margin:0 auto">
+      <h3>Store Owner Admin</h3>
+      <p style="font-size:.85rem;color:var(--mut);margin:.6rem 0 1rem">Sign in on the Account tab with an email listed in your Supabase <code>admin_users</code> table.</p>
+      <button class="btn" onclick="go('account')">Go to Sign In</button>
+    </div>
+    <div id="admDash" style="display:none">
+      <div class="two">
+        <div class="panel">
+          <h3 id="fHead" style="margin-bottom:.8rem">Add / Edit Product</h3>
+          <input type="hidden" id="pId">
+          <div class="fld"><label>Title</label><input id="pTit"></div>
+          <div class="fld"><label>Category</label>
+            <select id="pCat"><option>HOODIES</option><option>SWEATSHIRTS</option><option>T-SHIRTS</option><option>HOMEWARE</option><option>STATIONARY</option></select>
+          </div>
+          <div class="fld"><label>Price (£)</label><input type="number" step="0.01" id="pPrc"></div>
+          <div class="fld"><label>Front Graphic Text</label><input id="pGrp"></div>
+          <div class="fld"><label>Scripture / Subtitle</label><input id="pVrs"></div>
+          <div class="fld"><label>Card Colour</label><input type="color" id="pBg" value="#215a63" style="height:36px"></div>
+          <div class="fld"><label>Image URL (optional)</label><input id="pImg"></div>
+          <div class="fld"><label>Description</label><textarea id="pDsc" rows="2"></textarea></div>
+          <div class="fld"><label><input type="checkbox" id="pFeat" style="width:auto"> Featured on Home</label></div>
+          <button class="btn gold" onclick="saveProd()">Save Product</button>
+          <button class="btn out" onclick="resetForm()">Clear</button>
+        </div>
+        <div class="panel">
+          <h3 style="margin-bottom:.8rem">Customer Orders</h3>
+          <div id="admOrds" style="overflow-x:auto"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 style="margin-bottom:.8rem">All Products</h3>
+        <div id="admProds" style="overflow-x:auto"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="bg" id="bagBg" onclick="openBag(false)"></div>
+<aside class="drw" id="bagDrw">
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bdr);padding-bottom:.7rem">
+    <h3>Your Bag</h3>
+    <button class="btn out" onclick="openBag(false)">Close</button>
+  </div>
+  <div id="bagItems" style="flex:1;overflow-y:auto;margin:.8rem 0"></div>
+  <div style="border-top:1px solid var(--bdr);padding-top:.8rem">
+    <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:.8rem"><span>Total</span><span id="bagTot">£0.00</span></div>
+    <button class="btn gold" style="width:100%" onclick="startCheckout()">Proceed to Checkout</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  <div>&copy; 2026 Devotion Christian Clothing · Faith Worn Boldly</div>
+  <button class="btn out" style="color:#ebd09e;border-color:#555;margin-top:.6rem" onclick="go('admin')">Store Owner Admin</button>
+</footer>
+
+<script>
+const SB_URL = "PASTE_YOUR_SUPABASE_URL_HERE";
+const SB_KEY = "PASTE_YOUR_SUPABASE_ANON_KEY_HERE";
+
+const FALLBACK_PRODUCTS = [
+  {id:101,title:'"Walk By Faith" Essential Hoodie',category:'HOODIES',price:48,graphic_text:'WALK BY FAITH',verse:'2 Corinthians 5:7',bg_color:'#17263c',description:'450gsm heavyweight cotton fleece hoodie.',featured:true},
+  {id:102,title:'"Grace Upon Grace" Hoodie',category:'HOODIES',price:50,graphic_text:'GRACE UPON GRACE',verse:'John 1:16',bg_color:'#7d2432',description:'Relaxed drop-shoulder Christian streetwear hoodie.',featured:true},
+  {id:103,title:'"Be Still" Crewneck Sweatshirt',category:'SWEATSHIRTS',price:42,graphic_text:'BE STILL & KNOW',verse:'Psalm 46:10',bg_color:'#215a63',description:'Soft brushed organic cotton sweatshirt.',featured:true},
+  {id:104,title:'"Steadfast" Heavyweight Tee',category:'T-SHIRTS',price:26,graphic_text:'STEADFAST',verse:'1 Corinthians 15:58',bg_color:'#2c3539',description:'240gsm boxy-fit organic cotton tee.',featured:true},
+  {id:105,title:'"Daily Bread" Ceramic Mug',category:'HOMEWARE',price:15,graphic_text:'DAILY BREAD',verse:'Matthew 6:11',bg_color:'#8c6239',description:'12oz speckled stoneware mug.',featured:false},
+  {id:106,title:'"Selah" Linen Prayer Journal',category:'STATIONARY',price:18,graphic_text:'SELAH JOURNAL',verse:'Psalm 119:105',bg_color:'#4a5d4e',description:'Hardcover 160-page lined devotional notebook.',featured:false}
+];
+
+let sb = null, products = [...FALLBACK_PRODUCTS], bag = [], user = null, isAdmin = false, curCat = 'ALL';
+
+function msg(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',2800);}
+
+function getCreds(){
+  const u = (!SB_URL.startsWith('PASTE_')) ? SB_URL : localStorage.getItem('dev_sb_url') || '';
+  const k = (!SB_KEY.startsWith('PASTE_')) ? SB_KEY : localStorage.getItem('dev_sb_key') || '';
+  return {u:u.trim(), k:k.trim()};
+}
+
+function saveConn(){
+  const u=document.getElementById('inUrl').value.trim(), k=document.getElementById('inKey').value.trim();
+  if(!u||!k) return msg('Enter both Supabase URL and anon key');
+  localStorage.setItem('dev_sb_url',u); localStorage.setItem('dev_sb_key',k);
+  initApp(); msg('Connected to Supabase!');
+}
+
+async function initApp(){
+  const {u,k} = getCreds();
+  if(u && k && window.supabase){
+    document.getElementById('setupBar').style.display='none';
+    sb = window.supabase.createClient(u,k);
+    const {data} = await sb.from('products').select('*').order('id');
+    if(data && data.length) products = data;
+    const {data:auth} = await sb.auth.getSession();
+    if(auth?.session?.user) await setSession(auth.session.user);
+    sb.auth.onAuthStateChange((_e,s)=>setSession(s?.user||null));
+  } else {
+    document.getElementById('setupBar').style.display='block';
+  }
+  renderAll();
+}
+
+async function setSession(u){
+  user = u; isAdmin = false;
+  if(u && sb){
+    const {data} = await sb.from('admin_users').select('email').eq('email',u.email.toLowerCase()).maybeSingle();
+    isAdmin = !!data;
+  }
+  document.getElementById('guestBox').style.display = u ? 'none' : 'grid';
+  document.getElementById('userBox').style.display = u ? 'block' : 'none';
+  if(u){
+    document.getElementById('uGreet').textContent = 'Welcome, ' + (u.user_metadata?.full_name || u.email);
+    document.getElementById('uMail').textContent = u.email + (isAdmin ? ' (Store Admin)' : '');
+    document.getElementById('ckEm').value = u.email;
+    loadUserOrders();
+  }
+  document.getElementById('admLock').style.display = isAdmin ? 'none' : 'block';
+  document.getElementById('admDash').style.display = isAdmin ? 'block' : 'none';
+  if(isAdmin) loadAdmin();
+}
+
+function optsFor(cat){
+  return (cat==='HOMEWARE'||cat==='STATIONARY') ? ['Standard'] : ['Size S','Size M','Size L','Size XL','Size XXL'];
+}
+
+function cardHTML(p){
+  const opts = optsFor(p.category).map(o=>`<option>${o}</option>`).join('');
+  const bg = p.image_url ? `background-image:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),url('${p.image_url}')` : `background:${p.bg_color||'#17263c'}`;
+  return `<div class="card">
+    <div class="prev" style="${bg}">
+      <span class="tag">${p.category}</span>
+      <div style="font-family:Georgia,serif;font-weight:700;font-size:1.15rem">${p.graphic_text||p.title}</div>
+      <div style="font-size:.7rem;letter-spacing:.12em;margin-top:.3rem">${p.verse||''}</div>
+    </div>
+    <div class="cbody">
+      <div style="font-weight:700">${p.title}</div>
+      <div class="cdesc">${p.description||''}</div>
+      <select class="sel" id="opt-${p.id}">${opts}</select>
+      <div class="cfoot">
+        <strong style="font-size:1.05rem">£${Number(p.price).toFixed(2)}</strong>
+        <button class="btn" onclick="addBag(${p.id})">Add to Bag</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderAll(){
+  document.getElementById('featGrid').innerHTML = products.filter(p=>p.featured).slice(0,4).map(cardHTML).join('');
+  filterCat(curCat);
+}
+
+function go(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('v-'+v).classList.add('active');
+  document.querySelectorAll('.nbtn').forEach(b=>b.classList.remove('active'));
+  const nb=document.getElementById('n-'+v); if(nb) nb.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function openCat(c){ go('shop'); filterCat(c); }
+
+function filterCat(c){
+  curCat = c;
+  document.querySelectorAll('#catBar .cbtn').forEach(b=>b.classList.toggle('active', b.dataset.c===c));
+  const list = c==='ALL' ? products : products.filter(p=>p.category===c);
+  document.getElementById('shopCnt').textContent = list.length + ' items';
+  document.getElementById('shopGrid').innerHTML = list.map(cardHTML).join('');
+}
+
+function addBag(id){
+  const p = products.find(x=>x.id===id); if(!p) return;
+  const opt = document.getElementById('opt-'+id)?.value || 'Standard';
+  bag.push({title:p.title, option:opt, price:Number(p.price)});
+  renderBag(); msg('Added to bag');
+}
+
+function remBag(i){ bag.splice(i,1); renderBag(); }
+
+function renderBag(){
+  document.getElementById('bagBtn').textContent = `Bag (${bag.length})`;
+  const tot = bag.reduce((s,x)=>s+x.price,0);
+  document.getElementById('bagTot').textContent = '£'+tot.toFixed(2);
+  document.getElementById('bagItems').innerHTML = bag.length ? bag.map((x,i)=>`
+    <div style="display:flex;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid var(--bdr);font-size:.84rem">
+      <div><strong>${x.title}</strong><br><span style="color:var(--mut)">${x.option} · £${x.price.toFixed(2)}</span></div>
+      <button class="btn out" style="padding:.2rem .5rem" onclick="remBag(${i})">✕</button>
+    </div>`).join('') : '<p style="color:var(--mut);font-size:.85rem">Your bag is empty.</p>';
+}
+
+function openBag(open){
+  document.getElementById('bagBg').classList.toggle('open',open);
+  document.getElementById('bagDrw').classList.toggle('open',open);
+}
+
+function startCheckout(){
+  if(!bag.length) return msg('Your bag is empty');
+  openBag(false);
+  const tot = bag.reduce((s,x)=>s+x.price,0);
+  document.getElementById('ckSum').innerHTML = bag.map(x=>`<div style="display:flex;justify-content:space-between;margin-bottom:.4rem;font-size:.85rem"><span>${x.title} (${x.option})</span><strong>£${x.price.toFixed(2)}</strong></div>`).join('') + `<div style="border-top:1px solid var(--bdr);margin-top:.7rem;padding-top:.7rem;display:flex;justify-content:space-between;font-weight:700"><span>Total</span><span>£${tot.toFixed(2)}</span></div>`;
+  go('checkout');
+}
+
+async function submitOrder(){
+  const nm=document.getElementById('ckNm').value.trim(), em=document.getElementById('ckEm').value.trim().toLowerCase(), ad=document.getElementById('ckAd').value.trim();
+  if(!nm||!em||!ad) return msg('Please complete all delivery fields');
+  const id = 'DEV-' + Math.floor(1000 + Math.random()*9000);
+  const tot = bag.reduce((s,x)=>s+x.price,0);
+  const ord = {id, customer_name:nm, email:em, address:ad, order_date:new Date().toISOString().slice(0,10), status:'Order Placed', total:tot, items:bag};
+  if(sb){
+    const {error} = await sb.from('orders').insert([ord]);
+    if(error) return msg('Order error: '+error.message);
+  }
+  bag = []; renderBag();
+  document.getElementById('trkIn').value = id;
+  go('track'); renderTrack(ord); msg('Order placed! ID: '+id);
+}
+
+function renderTrack(o){
+  const st = ['Order Placed','Printing','Shipped','Delivered'];
+  const idx = Math.max(0, st.indexOf(o.status));
+  document.getElementById('trkOut').innerHTML = `<div style="border-top:1px solid var(--bdr);padding-top:1rem">
+    <strong>Order ${o.id}</strong> · <span style="color:var(--mut)">${o.order_date} · £${Number(o.total).toFixed(2)}</span>
+    <div class="steps">${st.map((s,i)=>`<div class="step ${i<=idx?'done':''}">${s}</div>`).join('')}</div>
+    <div style="font-size:.83rem;color:var(--mut)">Delivering to: ${o.customer_name}, ${o.address}</div>
+  </div>`;
+}
+
+async function trackOrd(){
+  const id = document.getElementById('trkIn').value.trim().toUpperCase();
+  if(!id) return;
+  if(sb){
+    const {data} = await sb.from('orders').select('*').eq('id',id).maybeSingle();
+    if(data) return renderTrack(data);
+  }
+  if(id==='DEV-1001') return renderTrack({id:'DEV-1001',customer_name:'Demo Customer',address:'14 Grace Ave, M1 2AB',order_date:'2026-12-19',status:'Printing',total:74});
+  document.getElementById('trkOut').innerHTML = '<p style="color:#9e2a2b;font-size:.86rem">Order not found. Check the ID and try again.</p>';
+}
+
+async function signUp(){
+  if(!sb) return msg('Connect Supabase first');
+  const nm=document.getElementById('rgNm').value.trim(), em=document.getElementById('rgEm').value.trim(), pw=document.getElementById('rgPw').value;
+  const {error} = await sb.auth.signUp({email:em, password:pw, options:{data:{full_name:nm}}});
+  if(error) return msg(error.message);
+  msg('Account created!');
+}
+
+async function signIn(){
+  if(!sb) return msg('Connect Supabase first');
+  const em=document.getElementById('liEm').value.trim(), pw=document.getElementById('liPw').value;
+  const {error} = await sb.auth.signInWithPassword({email:em, password:pw});
+  if(error) return msg(error.message);
+  msg('Signed in!');
+}
+
+async function signOutUser(){ if(sb) await sb.auth.signOut(); msg('Signed out'); }
+
+async function loadUserOrders(){
+  if(!sb||!user) return;
+  const {data} = await sb.from('orders').select('*').eq('email',user.email.toLowerCase()).order('created_at',{ascending:false});
+  document.getElementById('uOrds').innerHTML = (data&&data.length) ? `<table><tr><th>ID</th><th>Date</th><th>Status</th><th>Total</th></tr>${data.map(o=>`<tr><td><strong>${o.id}</strong></td><td>${o.order_date}</td><td>${o.status}</td><td>£${Number(o.total).toFixed(2)}</td></tr>`).join('')}</table>` : '<p style="font-size:.85rem;color:var(--mut)">No orders yet.</p>';
+}
+
+async function loadAdmin(){
+  if(!sb||!isAdmin) return;
+  const {data:ps} = await sb.from('products').select('*').order('id');
+  if(ps){ products = ps; renderAll(); }
+  document.getElementById('admProds').innerHTML = `<table><tr><th>Title</th><th>Cat</th><th>Price</th><th>Actions</th></tr>${products.map(p=>`<tr><td>${p.title}</td><td>${p.category}</td><td>£${Number(p.price).toFixed(2)}</td><td><button class="btn out" style="padding:.2rem .5rem" onclick="editProd(${p.id})">Edit</button> <button class="btn out" style="padding:.2rem .5rem" onclick="delProd(${p.id})">Del</button></td></tr>`).join('')}</table>`;
+  const {data:os} = await sb.from('orders').select('*').order('created_at',{ascending:false});
+  document.getElementById('admOrds').innerHTML = (os&&os.length) ? `<table><tr><th>ID</th><th>Customer</th><th>Total</th><th>Status</th></tr>${os.map(o=>`<tr><td>${o.id}</td><td>${o.customer_name}</td><td>£${Number(o.total).toFixed(2)}</td><td><select onchange="updStatus('${o.id}',this.value)">${['Order Placed','Printing','Shipped','Delivered'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</table>` : '<p style="font-size:.85rem;color:var(--mut)">No orders yet.</p>';
+}
+
+function editProd(id){
+  const p = products.find(x=>x.id===id); if(!p) return;
+  document.getElementById('pId').value=p.id;
+  document.getElementById('pTit').value=p.title;
+  document.getElementById('pCat').value=p.category;
+  document.getElementById('pPrc').value=p.price;
+  document.getElementById('pGrp').value=p.graphic_text||'';
+  document.getElementById('pVrs').value=p.verse||'';
+  document.getElementById('pBg').value=p.bg_color||'#215a63';
+  document.getElementById('pImg').value=p.image_url||'';
+  document.getElementById('pDsc').value=p.description||'';
+  document.getElementById('pFeat').checked=!!p.featured;
+  document.getElementById('fHead').textContent='Edit Product #'+p.id;
+}
+
+function resetForm(){
+  ['pId','pTit','pPrc','pGrp','pVrs','pImg','pDsc'].forEach(k=>document.getElementById(k).value='');
+  document.getElementById('pFeat').checked=false;
+  document.getElementById('fHead').textContent='Add / Edit Product';
+}
+
+async function saveProd(){
+  if(!sb||!isAdmin) return;
+  const id = document.getElementById('pId').value;
+  const row = {
+    title:document.getElementById('pTit').value.trim(),
+    category:document.getElementById('pCat').value,
+    price:Number(document.getElementById('pPrc').value||0),
+    graphic_text:document.getElementById('pGrp').value.trim(),
+    verse:document.getElementById('pVrs').value.trim(),
+    bg_color:document.getElementById('pBg').value,
+    image_url:document.getElementById('pImg').value.trim(),
+    description:document.getElementById('pDsc').value.trim(),
+    featured:document.getElementById('pFeat').checked
+  };
+  const res = id ? await sb.from('products').update(row).eq('id',Number(id)) : await sb.from('products').insert([row]);
+  if(res.error) return msg(res.error.message);
+  resetForm(); loadAdmin(); msg('Product saved');
+}
+
+async function delProd(id){
+  if(!sb||!isAdmin||!confirm('Delete product?')) return;
+  await sb.from('products').delete().eq('id',id);
+  loadAdmin(); msg('Deleted');
+}
+
+async function updStatus(id,status){
+  if(!sb||!isAdmin) return;
+  await sb.from('orders').update({status}).eq('id',id);
+  msg('Updated '+id+' to '+status);
+}
+
+initApp();
+</script>
+</body>
+</html>
