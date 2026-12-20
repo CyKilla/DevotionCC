@@ -21,7 +21,7 @@
     <div id="admDash" style="display:none">
       <div class="page-head">
         <h1>Store Owner Dashboard</h1>
-        <p>Manage products, update order tracking stages, moderate reviews, and read customer messages.</p>
+        <p>Manage products, upload product photos, update order tracking stages, moderate reviews, and read customer messages.</p>
       </div>
 
       <div class="two">
@@ -35,11 +35,22 @@
           <div class="fld"><label>Price (£)</label><input type="number" step="0.01" id="pPrc"></div>
           <div class="fld"><label>Front Graphic Text</label><input id="pGrp"></div>
           <div class="fld"><label>Scripture / Subtitle</label><input id="pVrs"></div>
-          <div class="fld"><label>Card Colour</label><input type="color" id="pBg" value="#215a63" style="height:38px"></div>
-          <div class="fld"><label>Image URL (optional)</label><input id="pImg" placeholder="https://..."></div>
+          <div class="fld"><label>Card Fallback Colour</label><input type="color" id="pBg" value="#215a63" style="height:38px"></div>
+
+          <div class="fld">
+            <label>Upload Product Photo (JPG, PNG, WebP)</label>
+            <input type="file" id="pFile" accept="image/*" onchange="uploadProdImage(this)">
+            <div id="upStat" style="font-size:.78rem;color:var(--mut);margin-top:.25rem"></div>
+            <div id="imgPrevWrap" style="display:none;margin-top:.55rem;align-items:center;gap:.75rem">
+              <img id="imgPrev" src="" alt="Preview" style="width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--bdr)">
+              <button type="button" class="btn out" style="padding:.25rem .6rem;font-size:.76rem" onclick="clearImage()">Remove Photo</button>
+            </div>
+          </div>
+
+          <div class="fld"><label>Or Paste Image URL</label><input id="pImg" placeholder="https://..." oninput="syncPreview(this.value)"></div>
           <div class="fld"><label>Description</label><textarea id="pDsc" rows="2"></textarea></div>
           <div class="fld"><label><input type="checkbox" id="pFeat" style="width:auto"> Featured on Home Page</label></div>
-          <button class="btn gold" onclick="saveProd()">Save Product</button>
+          <button class="btn gold" id="saveBtn" onclick="saveProd()">Save Product</button>
           <button class="btn out" onclick="resetForm()">Clear</button>
         </div>
 
@@ -70,10 +81,62 @@
   <script>
     const STAGES = ['Order Placed','Printing','Dispatched','Delivered'];
 
+    function syncPreview(url){
+      const wrap = document.getElementById('imgPrevWrap');
+      const img = document.getElementById('imgPrev');
+      if(url && url.trim()){
+        img.src = url.trim();
+        wrap.style.display = 'flex';
+      } else {
+        img.src = '';
+        wrap.style.display = 'none';
+      }
+    }
+
+    function clearImage(){
+      document.getElementById('pImg').value = '';
+      document.getElementById('pFile').value = '';
+      document.getElementById('upStat').textContent = '';
+      syncPreview('');
+    }
+
+    async function uploadProdImage(input){
+      const file = input.files && input.files[0];
+      if(!file) return;
+      if(!App.sb) return toast('Supabase is not connected');
+      if(file.size > 5 * 1024 * 1024) return toast('Please choose an image under 5 MB');
+
+      const stat = document.getElementById('upStat');
+      const saveBtn = document.getElementById('saveBtn');
+      stat.textContent = 'Uploading image...';
+      saveBtn.disabled = true;
+
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const filePath = `products/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+
+      const {error} = await App.sb.storage.from('product-images').upload(filePath, file, {
+        cacheControl: '3600',
+        upsert: false
+      });
+
+      saveBtn.disabled = false;
+      if(error){
+        stat.textContent = 'Upload failed: ' + error.message;
+        return toast('Upload failed: ' + error.message);
+      }
+
+      const {data} = App.sb.storage.from('product-images').getPublicUrl(filePath);
+      document.getElementById('pImg').value = data.publicUrl;
+      syncPreview(data.publicUrl);
+      stat.textContent = 'Uploaded! Click "Save Product" to publish.';
+      toast('Photo uploaded!');
+    }
+
     async function loadAdmin(){
       const prods = await fetchProducts();
-      document.getElementById('admProds').innerHTML = `<table><thead><tr><th>Title</th><th>Category</th><th>Price</th><th>Actions</th></tr></thead><tbody>` +
+      document.getElementById('admProds').innerHTML = `<table><thead><tr><th>Photo</th><th>Title</th><th>Category</th><th>Price</th><th>Actions</th></tr></thead><tbody>` +
         prods.map(p=>`<tr>
+          <td>${p.image_url ? `<img src="${p.image_url}" alt="" style="width:42px;height:42px;object-fit:cover;border-radius:6px">` : `<div style="width:42px;height:42px;border-radius:6px;background:${p.bg_color||'#215a63'}"></div>`}</td>
           <td><strong>${p.title}</strong></td><td>${p.category}</td><td>£${Number(p.price).toFixed(2)}</td>
           <td style="display:flex;gap:.35rem">
             <button class="btn out" style="padding:.25rem .6rem" onclick="editProd(${p.id})">Edit</button>
@@ -97,8 +160,7 @@
           <div style="display:flex;justify-content:space-between"><strong>${m.name} (${m.subject||''})</strong>
           <button class="btn out" style="padding:.15rem .5rem;font-size:.74rem" onclick="delMsg(${m.id})">Delete</button></div>
           <div style="font-size:.76rem;color:var(--mut)">${m.email}</div>
-          <p style="font-size:.84rem;margin-top:.25rem">${m.message}</p>
-        </div>`).join('');
+          <p style="font-size:.84rem;margin-top:.25rem">${m.message}</p></div>`).join('');
 
       const {data:revs} = await App.sb.from('reviews').select('*').order('created_at',{ascending:false});
       document.getElementById('admRevs').innerHTML = (!revs||!revs.length) ? '<p style="color:var(--mut)">No reviews yet.</p>' :
@@ -106,8 +168,7 @@
           <div style="display:flex;justify-content:space-between"><strong>${r.customer_name} · ${r.rating}★</strong>
           <button class="btn danger" style="padding:.15rem .5rem;font-size:.74rem" onclick="delRev(${r.id})">Delete</button></div>
           <div style="font-size:.76rem;color:var(--gold)">${r.product_title||''}</div>
-          <p style="font-size:.84rem;margin-top:.2rem">${r.comment}</p>
-        </div>`).join('');
+          <p style="font-size:.84rem;margin-top:.2rem">${r.comment}</p></div>`).join('');
     }
 
     function editProd(id){
@@ -121,6 +182,9 @@
       document.getElementById('pVrs').value = p.verse||'';
       document.getElementById('pBg').value = p.bg_color||'#215a63';
       document.getElementById('pImg').value = p.image_url||'';
+      document.getElementById('pFile').value = '';
+      document.getElementById('upStat').textContent = '';
+      syncPreview(p.image_url||'');
       document.getElementById('pDsc').value = p.description||'';
       document.getElementById('pFeat').checked = !!p.featured;
       window.scrollTo({top:0,behavior:'smooth'});
@@ -130,6 +194,7 @@
       document.getElementById('fHead').textContent = 'Add / Edit Product';
       ['pId','pTit','pPrc','pGrp','pVrs','pImg','pDsc'].forEach(id=>document.getElementById(id).value='');
       document.getElementById('pFeat').checked = false;
+      clearImage();
     }
 
     async function saveProd(){
