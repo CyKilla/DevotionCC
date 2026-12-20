@@ -1,189 +1,342 @@
-const FALLBACK_PRODUCTS = [
-  {id:101,title:'"Walk By Faith" Essential Hoodie',category:'HOODIES',price:48,graphic_text:'WALK BY FAITH',verse:'2 Corinthians 5:7',bg_color:'#17263c',description:'450gsm heavyweight cotton fleece hoodie.',featured:true},
-  {id:102,title:'"Grace Upon Grace" Hoodie',category:'HOODIES',price:50,graphic_text:'GRACE UPON GRACE',verse:'John 1:16',bg_color:'#7d2432',description:'Relaxed drop-shoulder Christian streetwear hoodie.',featured:true},
-  {id:103,title:'"Be Still" Crewneck Sweatshirt',category:'SWEATSHIRTS',price:42,graphic_text:'BE STILL & KNOW',verse:'Psalm 46:10',bg_color:'#215a63',description:'Soft brushed organic cotton sweatshirt.',featured:true},
-  {id:104,title:'"Steadfast" Heavyweight Tee',category:'T-SHIRTS',price:26,graphic_text:'STEADFAST',verse:'1 Corinthians 15:58',bg_color:'#2c3539',description:'240gsm boxy-fit organic cotton tee.',featured:true},
-  {id:105,title:'"Daily Bread" Ceramic Mug',category:'HOMEWARE',price:15,graphic_text:'DAILY BREAD',verse:'Matthew 6:11',bg_color:'#8c6239',description:'12oz speckled stoneware mug.',featured:false},
-  {id:106,title:'"Selah" Linen Prayer Journal',category:'STATIONERY',price:18,graphic_text:'SELAH JOURNAL',verse:'Psalm 119:105',bg_color:'#4a5d4e',description:'Hardcover 160-page lined devotional notebook.',featured:false}
+const DEFAULT_PRODUCTS = [
+  {id:1, title:'"Walk By Faith" Essential Hoodie', category:'HOODIES', theme:'Faith & Courage', price:52.00, graphic_text:'WALK BY FAITH', verse:'2 Corinthians 5:7', bg_color:'#1f4e56', featured:true, description:'400gsm heavyweight organic brushed cotton hoodie. Relaxed unisex UK fit.'},
+  {id:2, title:'"Be Still" Crewneck Sweatshirt', category:'SWEATSHIRTS', theme:'Peace & Rest', price:44.00, graphic_text:'BE STILL & KNOW', verse:'Psalm 46:10', bg_color:'#2d4739', featured:true, description:'350gsm soft-touch loopback fleece sweatshirt with tonal chest print.'},
+  {id:3, title:'"Grace Upon Grace" Heavyweight Tee', category:'T-SHIRTS', theme:'Grace & Hope', price:28.00, graphic_text:'GRACE UPON GRACE', verse:'John 1:16', bg_color:'#5c4738', featured:true, description:'240gsm combed ringspun cotton boxy tee. Pre-shrunk and built to last.'},
+  {id:4, title:'"Shepherd" Speckled Ceramic Mug', category:'HOMEWARE', theme:'Psalms', price:14.00, graphic_text:'THE LORD IS MY SHEPHERD', verse:'Psalm 23:1', bg_color:'#6e5849', featured:false, description:'350ml stoneware mug with satin glaze. Dishwasher and microwave safe.'},
+  {id:5, title:'"Selah" Linen Prayer Journal', category:'STATIONERY', theme:'Psalms', price:18.00, graphic_text:'SELAH', verse:'Pause & Reflect', bg_color:'#3d4a5d', featured:true, description:'A5 woven linen hardcover journal with 160 pages of 120gsm cream paper.'}
 ];
 
 window.App = {
   sb: null,
   user: null,
   isAdmin: false,
-  products: [...FALLBACK_PRODUCTS],
-  bag: JSON.parse(localStorage.getItem('dev_bag') || '[]')
+  products: [],
+  cart: JSON.parse(localStorage.getItem('dev_cart') || '[]'),
+  promo: JSON.parse(localStorage.getItem('dev_promo') || 'null')
 };
 
-function toast(t){
-  const el = document.getElementById('toast');
-  if(!el) return;
-  el.textContent = t; el.style.display = 'block';
-  setTimeout(()=> el.style.display = 'none', 2800);
-}
-
-function renderShell(activePage){
-  const navPages = [
-    ['index.html','Home','home'],
-    ['shop.html','Shop','shop'],
-    ['reviews.html','Reviews','reviews'],
-    ['about.html','About Us','about'],
-    ['contact.html','Contact','contact'],
-    ['track.html','Track Order','track'],
-    ['account.html','Account','account']
-  ];
-  const linksHTML = navPages.map(([href,label,id]) =>
-    `<a class="nlink ${activePage===id?'active':''}" id="nav-${id}" href="${href}">${label}</a>`
-  ).join('');
-
-  document.getElementById('siteHeader').innerHTML = `
-    <div class="bar">FREE UK DELIVERY OVER £60 · PRINTED ETHICALLY TO ORDER</div>
-    <header>
-      <nav class="nav">
-        <a class="brand" href="index.html">
-          <svg width="42" height="42" viewBox="0 0 80 80" fill="none">
-            <path d="M24 14H44C60 14 69 25 69 41C69 57 59 68 43 68H35V34" stroke="#17263c" stroke-width="5" stroke-linecap="round"/>
-            <path d="M31 20H37V30H46V36H37V51H31V36H22V30H31Z" fill="#b88b4a"/>
-          </svg>
-          <div><div class="word">DEVOTION</div><span class="sub">Christian Clothing</span></div>
-        </a>
-        <div class="links">
-          ${linksHTML}
-          <button class="btn" id="bagBtn" onclick="toggleBag(true)">Bag (0)</button>
-        </div>
-      </nav>
-    </header>`;
-
-  document.getElementById('siteFooter').innerHTML = `
-    <div class="bg" id="bagBg" onclick="toggleBag(false)"></div>
-    <aside class="drw" id="bagDrw">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bdr);padding-bottom:.7rem">
-        <h3>Your Bag</h3>
-        <button class="btn out" onclick="toggleBag(false)">Close</button>
-      </div>
-      <div id="bagItems" style="flex:1;overflow-y:auto;margin:.8rem 0"></div>
-      <div style="border-top:1px solid var(--bdr);padding-top:.8rem">
-        <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:.8rem">
-          <span>Total</span><span id="bagTot">£0.00</span>
-        </div>
-        <a class="btn gold" style="width:100%" href="checkout.html">Proceed to Checkout</a>
-      </div>
-    </aside>
-    <div class="toast" id="toast"></div>
-    <footer>
-      <div>&copy; 2026 Devotion Christian Clothing · Faith Worn Boldly</div>
-      <div class="flinks">
-        <a href="shop.html">Shop</a>
-        <a href="reviews.html">Customer Reviews</a>
-        <a href="about.html">Our Story</a>
-        <a href="contact.html">Contact Us</a>
-        <a href="track.html">Track Order</a>
-        <a href="admin.html" id="footerAdminLink">Store Owner Admin</a>
-      </div>
-    </footer>`;
-  renderBag();
-}
-
-async function bootApp(activePage, onReady){
-  renderShell(activePage);
-  const cfg = window.DEVOTION_CONFIG || {};
-  if(cfg.SB_URL && cfg.SB_KEY && window.supabase){
-    App.sb = window.supabase.createClient(cfg.SB_URL.trim(), cfg.SB_KEY.trim());
-    const {data: auth} = await App.sb.auth.getSession();
-    if(auth?.session?.user){
-      App.user = auth.session.user;
-      const {data: adm} = await App.sb.from('admin_users').select('email').eq('email', App.user.email.toLowerCase()).maybeSingle();
-      App.isAdmin = !!adm;
-      const navAcc = document.getElementById('nav-account');
-      if(navAcc) navAcc.textContent = App.isAdmin ? 'Account (Owner)' : 'Account';
-    }
+function initSupabase(){
+  if(window.SUPABASE_URL && window.SUPABASE_ANON_KEY && !window.SUPABASE_URL.includes('YOUR_PROJECT') && window.supabase){
+    App.sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
   }
-  if(onReady) await onReady();
+}
+
+function toast(msg){
+  let t = document.getElementById('siteToast');
+  if(!t){
+    t = document.createElement('div');
+    t.id = 'siteToast';
+    t.style.cssText = 'position:fixed;bottom:1.2rem;right:1.2rem;background:#1d2b2e;color:#fff;padding:.75rem 1.1rem;border-radius:8px;font-size:.86rem;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.22);transition:opacity .25s';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => { t.style.opacity = '0'; }, 3200);
 }
 
 async function fetchProducts(){
   if(App.sb){
-    const {data} = await App.sb.from('products').select('*').order('id');
-    if(data && data.length) App.products = data;
+    const {data, error} = await App.sb.from('products').select('*').order('id', {ascending:true});
+    if(!error && data && data.length){ App.products = data; return data; }
   }
-  return App.products;
-}
-
-function optsFor(cat){
-  return (cat==='HOMEWARE'||cat==='STATIONERY') ? ['Standard'] : ['Size S','Size M','Size L','Size XL','Size XXL'];
+  App.products = DEFAULT_PRODUCTS;
+  return DEFAULT_PRODUCTS;
 }
 
 function productCardHTML(p){
-  const opts = optsFor(p.category).map(o=>`<option>${o}</option>`).join('');
-  const bg = p.image_url
-    ? `background-image:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),url('${p.image_url}')`
-    : `background:${p.bg_color||'#17263c'}`;
-  return `<div class="card">
-    <div class="prev" style="${bg}">
-      <span class="tag">${p.category}</span>
-      <div style="font-family:Georgia,serif;font-weight:700;font-size:1.15rem">${p.graphic_text||p.title}</div>
-      <div style="font-size:.7rem;letter-spacing:.12em;margin-top:.3rem">${p.verse||''}</div>
-    </div>
-    <div class="cbody">
-      <div style="font-weight:700">${p.title}</div>
-      <div class="cdesc">${p.description||''}</div>
-      <select class="sel" id="opt-${p.id}">${opts}</select>
-      <div class="cfoot">
-        <strong style="font-size:1.02rem">£${Number(p.price).toFixed(2)}</strong>
-        <button class="btn" onclick="addToBag(${p.id})">Add to Bag</button>
+  const isClothing = ['HOODIES','SWEATSHIRTS','T-SHIRTS'].includes(p.category);
+  const sizes = isClothing ? ['S','M','L','XL','2XL'] : ['Standard'];
+  const art = p.image_url
+    ? `<img src="${p.image_url}" alt="${p.title}" style="width:100%;height:230px;object-fit:cover;display:block">`
+    : `<div style="height:230px;background:${p.bg_color||'#215a63'};color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.2rem;text-align:center">
+         <div style="font-family:Georgia,serif;font-size:1.15rem;letter-spacing:.08em;font-weight:700">${p.graphic_text||p.title}</div>
+         <div style="font-size:.75rem;opacity:.82;margin-top:.35rem">${p.verse||''}</div>
+       </div>`;
+  return `
+    <div class="card" style="background:#fff;border:1px solid var(--bdr);border-radius:12px;overflow:hidden;display:flex;flex-direction:column">
+      <a href="product.html?id=${p.id}" style="text-decoration:none;color:inherit">${art}</a>
+      <div style="padding:1rem;display:flex;flex-direction:column;gap:.45rem;flex:1">
+        <div style="display:flex;justify-content:space-between;font-size:.7rem;letter-spacing:.12em;color:var(--gold);font-weight:700">
+          <span>${p.category}</span><span>${p.theme||''}</span>
+        </div>
+        <a href="product.html?id=${p.id}" style="text-decoration:none;color:inherit;font-weight:700;font-size:.96rem">${p.title}</a>
+        <div style="font-weight:700;font-size:.95rem">£${Number(p.price).toFixed(2)}</div>
+        <div style="margin-top:auto;padding-top:.55rem;display:flex;gap:.45rem">
+          <select id="sz-${p.id}" style="padding:.42rem;border:1px solid var(--bdr);border-radius:6px;font-size:.82rem">
+            ${sizes.map(s => `<option value="${s}">${s}</option>`).join('')}
+          </select>
+          <button class="btn gold" style="flex:1;padding:.45rem .7rem;font-size:.82rem" onclick="quickAdd(${p.id})">Add to Basket</button>
+        </div>
       </div>
-    </div>
-  </div>`;
+    </div>`;
 }
 
-function saveBag(){
-  localStorage.setItem('dev_bag', JSON.stringify(App.bag));
-  renderBag();
-}
-
-function addToBag(id){
-  const p = App.products.find(x => x.id === id);
+function quickAdd(id){
+  const p = App.products.find(x => Number(x.id) === Number(id));
   if(!p) return;
-  const sel = document.getElementById('opt-'+id);
-  const opt = sel ? sel.value : 'Standard';
-  const ex = App.bag.find(i => i.id===id && i.opt===opt);
-  if(ex) ex.qty++; else App.bag.push({id:p.id, title:p.title, price:Number(p.price), opt, qty:1});
-  saveBag();
-  toast('Added to your bag!');
+  const sel = document.getElementById('sz-' + id);
+  const size = sel ? sel.value : 'Standard';
+  addToCart(p, size, 1);
 }
 
-function changeQty(idx, delta){
-  App.bag[idx].qty += delta;
-  if(App.bag[idx].qty <= 0) App.bag.splice(idx, 1);
-  saveBag();
-  if(window.renderCheckoutSummary) window.renderCheckoutSummary();
+function addToCart(p, size='M', qty=1){
+  const key = `${p.id}__${size}`;
+  const found = App.cart.find(i => i.key === key);
+  if(found) found.qty += qty;
+  else App.cart.push({key, id:p.id, title:p.title, price:Number(p.price), size, qty});
+  saveCart();
+  toast(`Added ${p.title} (${size}) to basket`);
 }
 
-function toggleBag(open){
-  document.getElementById('bagBg').classList.toggle('open', open);
-  document.getElementById('bagDrw').classList.toggle('open', open);
+function saveCart(){
+  localStorage.setItem('dev_cart', JSON.stringify(App.cart));
+  updateCartBadge();
+  renderDrawer();
 }
 
-function renderBag(){
-  const count = App.bag.reduce((s,i)=>s+i.qty, 0);
-  const total = App.bag.reduce((s,i)=>s+i.price*i.qty, 0);
-  const btn = document.getElementById('bagBtn');
-  if(btn) btn.textContent = `Bag (${count})`;
-  const totEl = document.getElementById('bagTot');
-  if(totEl) totEl.textContent = `£${total.toFixed(2)}`;
-  const box = document.getElementById('bagItems');
+function updateCartBadge(){
+  const el = document.getElementById('cartCount');
+  if(el) el.textContent = App.cart.reduce((s,i)=>s+i.qty, 0);
+}
+
+function toggleCart(open){
+  const d = document.getElementById('cartDrawer');
+  if(!d) return;
+  d.style.display = open ? 'flex' : 'none';
+  if(open) renderDrawer();
+}
+
+function cartTotals(){
+  const sub = App.cart.reduce((s,i)=>s + i.price*i.qty, 0);
+  let disc = 0;
+  if(App.promo && sub >= Number(App.promo.min_spend || 0)){
+    disc = +(sub * (Number(App.promo.percent_off)/100)).toFixed(2);
+  }
+  const afterDisc = Math.max(0, sub - disc);
+  const ship = (afterDisc === 0 || afterDisc >= 60) ? 0 : 4.50;
+  return {sub, disc, ship, total: +(afterDisc + ship).toFixed(2)};
+}
+
+async function applyPromo(){
+  const inp = document.getElementById('promoIn');
+  const code = (inp ? inp.value : '').trim().toUpperCase();
+  if(!code) return toast('Enter a discount code');
+
+  let found = null;
+  if(App.sb){
+    const {data} = await App.sb.from('discount_codes').select('*').eq('code', code).eq('active', true).maybeSingle();
+    if(data) found = data;
+  }
+  if(!found && code === 'WELCOME10') found = {code:'WELCOME10', percent_off:10, min_spend:0};
+  if(!found && code === 'YOUTH15') found = {code:'YOUTH15', percent_off:15, min_spend:100};
+
+  if(!found) return toast('Invalid or expired discount code');
+  const {sub} = cartTotals();
+  if(sub < Number(found.min_spend || 0)){
+    return toast(`Code ${found.code} requires £${Number(found.min_spend).toFixed(2)} minimum spend`);
+  }
+  App.promo = found;
+  localStorage.setItem('dev_promo', JSON.stringify(found));
+  renderDrawer();
+  toast(`Applied ${found.code} (${found.percent_off}% off)!`);
+}
+
+function clearPromo(){
+  App.promo = null;
+  localStorage.removeItem('dev_promo');
+  renderDrawer();
+}
+
+function changeQty(key, delta){
+  const it = App.cart.find(i => i.key === key);
+  if(!it) return;
+  it.qty += delta;
+  if(it.qty <= 0) App.cart = App.cart.filter(i => i.key !== key);
+  saveCart();
+}
+
+function renderDrawer(){
+  const box = document.getElementById('cartBody');
   if(!box) return;
-  if(!App.bag.length){
-    box.innerHTML = `<p style="color:var(--mut);font-size:.86rem">Your bag is empty.</p>`;
+  if(!App.cart.length){
+    box.innerHTML = `<p style="color:var(--mut);padding:1rem 0">Your basket is empty.</p><a class="btn gold" href="shop.html">Browse Collection</a>`;
     return;
   }
-  box.innerHTML = App.bag.map((i,idx)=>`
-    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bdr);padding:.55rem 0;font-size:.84rem">
-      <div><strong>${i.title}</strong><div style="color:var(--mut)">${i.opt} · £${i.price.toFixed(2)}</div></div>
-      <div style="display:flex;align-items:center;gap:.35rem">
-        <button class="btn out" style="padding:.2rem .55rem" onclick="changeQty(${idx},-1)">-</button>
-        <span>${i.qty}</span>
-        <button class="btn out" style="padding:.2rem .55rem" onclick="changeQty(${idx},1)">+</button>
+  const {sub, disc, ship, total} = cartTotals();
+  box.innerHTML = `
+    <div style="display:grid;gap:.65rem;max-height:220px;overflow-y:auto;padding-right:.25rem">
+      ${App.cart.map(i => `
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bdr);padding-bottom:.5rem;font-size:.85rem">
+          <div>
+            <strong>${i.title}</strong>
+            <div style="font-size:.76rem;color:var(--mut)">Size: ${i.size} · £${i.price.toFixed(2)}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:.35rem">
+            <button class="btn out" style="padding:.15rem .45rem" onclick="changeQty('${i.key}',-1)">-</button>
+            <span>${i.qty}</span>
+            <button class="btn out" style="padding:.15rem .45rem" onclick="changeQty('${i.key}',1)">+</button>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div style="margin-top:.75rem;display:flex;gap:.4rem">
+      <input id="promoIn" placeholder="Promo / Church code (e.g. WELCOME10)" value="${App.promo?App.promo.code:''}" style="flex:1;padding:.45rem .6rem;border:1px solid var(--bdr);border-radius:6px;font-size:.82rem">
+      ${App.promo
+        ? `<button class="btn out" style="padding:.4rem .65rem;font-size:.78rem" onclick="clearPromo()">Remove</button>`
+        : `<button class="btn out" style="padding:.4rem .65rem;font-size:.78rem" onclick="applyPromo()">Apply</button>`}
+    </div>
+
+    <div style="margin-top:.75rem;font-size:.85rem;background:var(--sand);padding:.7rem;border-radius:8px;display:grid;gap:.25rem">
+      <div style="display:flex;justify-content:space-between"><span>Subtotal</span><span>£${sub.toFixed(2)}</span></div>
+      ${disc > 0 ? `<div style="display:flex;justify-content:space-between;color:#1b6b3a"><span>Discount (${App.promo.code})</span><span>-£${disc.toFixed(2)}</span></div>` : ''}
+      <div style="display:flex;justify-content:space-between"><span>UK Delivery (Free £60+)</span><span>${ship===0?'FREE':'£'+ship.toFixed(2)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:.96rem;border-top:1px solid var(--bdr);padding-top:.35rem;margin-top:.2rem"><span>Total</span><span>£${total.toFixed(2)}</span></div>
+    </div>
+
+    <div style="margin-top:.75rem;display:grid;gap:.45rem">
+      <input id="coName" placeholder="Full Name" value="${App.user?.user_metadata?.full_name||''}" style="padding:.48rem .65rem;border:1px solid var(--bdr);border-radius:6px;font-size:.84rem">
+      <input id="coEmail" type="email" placeholder="Email for Order Confirmation" value="${App.user?.email||''}" style="padding:.48rem .65rem;border:1px solid var(--bdr);border-radius:6px;font-size:.84rem">
+      <input id="coAddr" placeholder="UK Delivery Address & Postcode" style="padding:.48rem .65rem;border:1px solid var(--bdr);border-radius:6px;font-size:.84rem">
+      <textarea id="coGift" rows="2" placeholder="Optional Free Gift Note (printed on card inside parcel)" style="padding:.48rem .65rem;border:1px solid var(--bdr);border-radius:6px;font-size:.82rem"></textarea>
+      <button class="btn gold" id="coBtn" style="width:100%" onclick="placeOrder()">Complete Order (£${total.toFixed(2)})</button>
+    </div>`;
+}
+
+async function placeOrder(){
+  const customer_name = document.getElementById('coName').value.trim();
+  const customer_email = document.getElementById('coEmail').value.trim();
+  const shipping_address = document.getElementById('coAddr').value.trim();
+  const gift_note = document.getElementById('coGift').value.trim();
+  if(!customer_name || !customer_email || !shipping_address){
+    return toast('Please fill in your name, email, and UK address');
+  }
+  const {disc, total} = cartTotals();
+  const order_number = 'DEV-' + Math.floor(100000 + Math.random()*900000);
+  const btn = document.getElementById('coBtn');
+  btn.disabled = true; btn.textContent = 'Processing...';
+
+  const payload = {
+    order_number,
+    customer_name,
+    customer_email,
+    shipping_address,
+    items: App.cart,
+    total,
+    status: 'Order Placed',
+    discount_code: App.promo ? App.promo.code : null,
+    discount_amount: disc,
+    gift_note: gift_note || null,
+    payment_status: window.STRIPE_ENABLED ? 'Awaiting Stripe' : 'Order Recorded'
+  };
+
+  if(App.sb){
+    const {error} = await App.sb.from('orders').insert([payload]);
+    if(error){ btn.disabled = false; btn.textContent = 'Complete Order'; return toast('Order error: ' + error.message); }
+
+    // If Stripe Edge Function is enabled in config.js, redirect to Stripe Checkout (Cards, Apple Pay, Google Pay)
+    if(window.STRIPE_ENABLED){
+      const {data, error:fnErr} = await App.sb.functions.invoke('create-checkout', {
+        body: { order_number, customer_email, items: App.cart, discount_percent: App.promo?.percent_off || 0 }
+      });
+      if(!fnErr && data?.url){
+        App.cart = []; App.promo = null; localStorage.removeItem('dev_promo'); saveCart();
+        window.location.href = data.url;
+        return;
+      }
+    }
+  }
+
+  App.cart = []; App.promo = null; localStorage.removeItem('dev_promo'); saveCart();
+  toggleCart(false);
+  toast(`Order ${order_number} placed!`);
+  setTimeout(() => { window.location.href = `track.html?order=${encodeURIComponent(order_number)}&email=${encodeURIComponent(customer_email)}`; }, 900);
+}
+
+async function joinNewsletter(){
+  const el = document.getElementById('nlEmail');
+  const email = (el ? el.value : '').trim();
+  if(!email || !email.includes('@')) return toast('Please enter a valid email address');
+  if(App.sb){
+    await App.sb.from('subscribers').insert([{email}]);
+  }
+  if(el) el.value = '';
+  document.getElementById('nlMsg').innerHTML = `Welcome! Use code <strong>WELCOME10</strong> at checkout for 10% off your first order.`;
+}
+
+function renderShell(active){
+  const links = [
+    ['home','index.html','Home'],['shop','shop.html','Shop'],['track','track.html','Track Order'],
+    ['reviews','reviews.html','Reviews'],['about','about.html','About'],['contact','contact.html','Contact'],
+    ['account','account.html', App.user ? 'My Account' : 'Sign In']
+  ];
+  if(App.isAdmin) links.push(['admin','admin.html','Admin']);
+
+  const h = document.getElementById('siteHeader');
+  if(h) h.innerHTML = `
+    <div style="background:#162326;color:#ebd09e;text-align:center;padding:.4rem .8rem;font-size:.76rem;letter-spacing:.06em">
+      FREE UK DELIVERY OVER £60 · 10% OFF FIRST ORDER WITH CODE <strong>WELCOME10</strong>
+    </div>
+    <header style="background:#fff;border-bottom:1px solid var(--bdr);position:sticky;top:0;z-index:100">
+      <div style="max-width:1160px;margin:0 auto;padding:.85rem 1.2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem">
+        <a href="index.html" style="text-decoration:none;color:var(--ink);font-family:Georgia,serif;font-size:1.3rem;font-weight:700;letter-spacing:.06em">DEVOTION</a>
+        <nav style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center">
+          ${links.map(([k,u,lbl]) => `<a href="${u}" style="text-decoration:none;font-size:.86rem;font-weight:${active===k?'700':'500'};color:${active===k?'var(--gold)':'var(--ink)'}">${lbl}</a>`).join('')}
+          <button class="btn gold" style="padding:.4rem .8rem;font-size:.82rem" onclick="toggleCart(true)">Basket (<span id="cartCount">0</span>)</button>
+        </nav>
       </div>
-    </div>`).join('');
+    </header>
+    <div id="cartDrawer" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;justify-content:flex-end">
+      <div style="background:#fff;width:100%;max-width:420px;height:100%;padding:1.25rem;overflow-y:auto;display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bdr);padding-bottom:.7rem;margin-bottom:.75rem">
+          <h3 style="font-family:Georgia,serif">Your Basket</h3>
+          <button class="btn out" style="padding:.25rem .6rem" onclick="toggleCart(false)">Close ✕</button>
+        </div>
+        <div id="cartBody"></div>
+      </div>
+    </div>`;
+
+  const f = document.getElementById('siteFooter');
+  if(f) f.innerHTML = `
+    <footer style="background:#162326;color:#d9dede;margin-top:3rem;padding:2.4rem 1.2rem">
+      <div style="max-width:1160px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.6rem">
+        <div>
+          <div style="font-family:Georgia,serif;color:#fff;font-size:1.2rem;margin-bottom:.4rem">DEVOTION CHRISTIAN CLOTHING</div>
+          <p style="font-size:.84rem;opacity:.82">Heavyweight ethical Christian streetwear &amp; lifestyle pieces, printed to order in the UK.</p>
+        </div>
+        <div>
+          <div style="color:#ebd09e;font-weight:700;font-size:.82rem;letter-spacing:.1em;margin-bottom:.5rem">QUICK LINKS</div>
+          <div style="display:grid;gap:.3rem;font-size:.84rem">
+            <a href="shop.html" style="color:#d9dede;text-decoration:none">Shop Collection</a>
+            <a href="track.html" style="color:#d9dede;text-decoration:none">Track My Order</a>
+            <a href="reviews.html" style="color:#d9dede;text-decoration:none">Customer Reviews</a>
+            <a href="contact.html" style="color:#d9dede;text-decoration:none">Church &amp; Youth Bulk Orders</a>
+          </div>
+        </div>
+        <div>
+          <div style="color:#ebd09e;font-weight:700;font-size:.82rem;letter-spacing:.1em;margin-bottom:.5rem">JOIN THE COMMUNITY (10% OFF)</div>
+          <p style="font-size:.82rem;opacity:.85;margin-bottom:.55rem">Get new Scripture drops first + instant 10% welcome code.</p>
+          <div style="display:flex;gap:.4rem">
+            <input id="nlEmail" type="email" placeholder="you@example.co.uk" style="flex:1;padding:.48rem .65rem;border-radius:6px;border:none;font-size:.84rem">
+            <button class="btn gold" style="padding:.48rem .85rem;font-size:.82rem" onclick="joinNewsletter()">Join</button>
+          </div>
+          <div id="nlMsg" style="font-size:.8rem;color:#ebd09e;margin-top:.45rem"></div>
+        </div>
+      </div>
+    </footer>`;
+  updateCartBadge();
+}
+
+async function bootApp(activePage, cb){
+  initSupabase();
+  if(App.sb){
+    const {data:{session}} = await App.sb.auth.getSession();
+    App.user = session?.user || null;
+    if(App.user?.email){
+      const {data} = await App.sb.from('admin_users').select('email').eq('email', App.user.email).maybeSingle();
+      App.isAdmin = !!data;
+    }
+  }
+  renderShell(activePage);
+  if(cb) await cb();
 }
