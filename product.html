@@ -21,6 +21,13 @@
       if(main) main.src = url;
     }
 
+    function addDetailToCart(){
+      if(!curProd) return;
+      const sz = document.getElementById('detSize').value;
+      const qty = Math.max(1, Number(document.getElementById('detQty').value) || 1);
+      addToCart(curProd, sz, qty);
+    }
+
     bootApp('shop', async () => {
       const id = Number(new URLSearchParams(location.search).get('id')) || 1;
       const prods = await fetchProducts();
@@ -34,46 +41,47 @@
            ${photos.length > 1 ? `<div style="display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap">
              ${photos.map(u => `<img src="${u}" onclick="swapPhoto('${u}')" style="width:68px;height:68px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--bdr)">`).join('')}
            </div>` : ''}`
-        : `<div style="height:420px;border-radius:12px;background:${curProd.bg_color||'#215a63'};color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center">
-             <div style="font-family:Georgia,serif;font-size:2rem;letter-spacing:.08em;font-weight:700">${curProd.graphic_text||curProd.title}</div>
-             <div style="font-size:1rem;opacity:.85;margin-top:.6rem">${curProd.verse||''}</div>
+        : `<div style="height:420px;background:${curProd.bg_color||'#215a63'};color:#fff;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center">
+             <div style="font-family:Georgia,serif;font-size:1.75rem;letter-spacing:.08em;font-weight:700">${curProd.graphic_text||curProd.title}</div>
+             <div style="font-size:.95rem;opacity:.85;margin-top:.5rem">${curProd.verse||''}</div>
            </div>`;
 
       const sizeGuideHTML = isClothing ? `
-        <div style="margin-top:1.4rem;border-top:1px solid var(--bdr);padding-top:1rem">
-          <h4 style="margin-bottom:.5rem">UK Unisex Size Guide</h4>
-          <table style="width:100%;font-size:.82rem">
-            <thead><tr><th>UK Size</th><th>Chest (in)</th><th>Chest (cm)</th><th>Length (cm)</th></tr></thead>
-            <tbody>
-              <tr><td><strong>S</strong></td><td>36–38"</td><td>91–96 cm</td><td>69 cm</td></tr>
-              <tr><td><strong>M</strong></td><td>38–40"</td><td>96–101 cm</td><td>72 cm</td></tr>
-              <tr><td><strong>L</strong></td><td>41–43"</td><td>104–109 cm</td><td>75 cm</td></tr>
-              <tr><td><strong>XL</strong></td><td>44–46"</td><td>112–117 cm</td><td>78 cm</td></tr>
-              <tr><td><strong>2XL</strong></td><td>47–49"</td><td>119–124 cm</td><td>81 cm</td></tr>
-            </tbody>
+        <details style="margin-top:1rem;border:1px solid var(--bdr);border-radius:8px;padding:.75rem;background:#fff">
+          <summary style="cursor:pointer;font-weight:700;font-size:.88rem">UK Unisex Size Guide (Chest / Length)</summary>
+          <table style="width:100%;border-collapse:collapse;font-size:.82rem;margin-top:.6rem">
+            <tr style="border-bottom:1px solid var(--bdr);text-align:left"><th style="padding:.35rem">Size</th><th>UK Chest</th><th>Body Length</th></tr>
+            <tr><td style="padding:.35rem">S</td><td>36–38"</td><td>69 cm</td></tr>
+            <tr><td style="padding:.35rem">M</td><td>38–40"</td><td>72 cm</td></tr>
+            <tr><td style="padding:.35rem">L</td><td>41–43"</td><td>74 cm</td></tr>
+            <tr><td style="padding:.35rem">XL</td><td>44–46"</td><td>76 cm</td></tr>
+            <tr><td style="padding:.35rem">2XL</td><td>47–49"</td><td>78 cm</td></tr>
           </table>
-          <p style="font-size:.78rem;color:var(--mut);margin-top:.45rem">Care: Wash inside out at 30°C. Do not iron directly over Scripture print. Do not tumble dry.</p>
-        </div>` : '';
+        </details>` : '';
 
       document.getElementById('prodMain').innerHTML = `
-        <p style="margin-bottom:1rem;font-size:.84rem"><a href="shop.html" style="color:var(--mut);text-decoration:none">&larr; Back to Shop</a></p>
-        <div class="two">
+        <a href="shop.html" style="text-decoration:none;color:var(--mut);font-size:.85rem">← Back to Shop</a>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:2rem;margin-top:1rem;align-items:start">
           <div>${mediaHTML}</div>
-          <div class="panel">
-            <div style="font-size:.74rem;letter-spacing:.14em;color:var(--gold);font-weight:700">${curProd.category} · ${curProd.theme||'Scripture Collection'}</div>
-            <h1 style="font-family:Georgia,serif;margin:.35rem 0">${curProd.title}</h1>
-            <div style="font-size:1.35rem;font-weight:700;margin-bottom:.75rem">£${Number(curProd.price).toFixed(2)}</div>
-            <p style="font-size:.92rem;color:var(--mut);margin-bottom:1rem">${curProd.description || 'Ethically crafted heavyweight piece printed to order in the UK.'}</p>
-            <div class="fld">
-              <label>Select Size</label>
-              <select id="pdSize">${sizes.map(s=>`<option value="${s}">${s}</option>`).join('')}</select>
+          <div>
+            <div style="font-size:.75rem;letter-spacing:.12em;color:var(--gold);font-weight:700">${curProd.category} · ${curProd.theme||'SCRIPTURE COLLECTION'}</div>
+            <h1 style="font-family:Georgia,serif;font-size:1.85rem;margin:.4rem 0">${curProd.title}</h1>
+            <div style="font-size:1.35rem;font-weight:700;margin-bottom:.8rem">£${Number(curProd.price).toFixed(2)}</div>
+            <p style="color:var(--mut);line-height:1.6;font-size:.94rem">${curProd.description || 'Ethically crafted heavyweight piece printed to order in the UK.'}</p>
+            ${curProd.verse ? `<div style="margin-top:.85rem;padding:.65rem .85rem;background:var(--sand);border-left:3px solid var(--gold);font-size:.86rem"><strong>Scripture Reference:</strong> ${curProd.verse}</div>` : ''}
+            <div style="display:flex;gap:.6rem;margin-top:1.2rem;flex-wrap:wrap">
+              <select id="detSize" style="padding:.6rem .8rem;border:1px solid var(--bdr);border-radius:8px;font-size:.9rem">
+                ${sizes.map(s => `<option value="${s}">Size: ${s}</option>`).join('')}
+              </select>
+              <input id="detQty" type="number" min="1" max="50" value="1" style="width:74px;padding:.6rem;border:1px solid var(--bdr);border-radius:8px;font-size:.9rem">
+              <button class="btn gold" style="flex:1;min-width:180px" onclick="addDetailToCart()">Add to Basket</button>
             </div>
-            <div class="fld">
-              <label>Quantity</label>
-              <input type="number" id="pdQty" value="1" min="1" max="20">
-            </div>
-            <button class="btn gold" style="width:100%;padding:.75rem" onclick="addToCart(curProd, document.getElementById('pdSize').value, Number(document.getElementById('pdQty').value)||1)">Add to Basket</button>
             ${sizeGuideHTML}
+            <div style="margin-top:1rem;font-size:.82rem;color:var(--mut);display:grid;gap:.3rem">
+              <div>✓ Printed to order in the UK (dispatched in 2–4 working days)</div>
+              <div>✓ Free UK tracked delivery on orders over £60</div>
+              <div>✓ Wash cold inside-out at 30°C · Do not tumble dry</div>
+            </div>
           </div>
         </div>`;
     });

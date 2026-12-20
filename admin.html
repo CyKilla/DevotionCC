@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Store Owner Admin | Devotion Christian Clothing</title>
+  <title>Store Admin | Devotion Christian Clothing</title>
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
@@ -11,219 +11,144 @@
 </head>
 <body>
   <div id="siteHeader"></div>
-  <main>
-    <div id="admLock" class="panel" style="max-width:520px;margin:1rem auto;text-align:center">
-      <h2 style="font-family:Georgia,serif;margin-bottom:.5rem">Store Owner Access Required</h2>
-      <p style="font-size:.88rem;color:var(--mut);margin-bottom:1.1rem">Sign in on the Account page using an email listed in your Supabase <code>admin_users</code> table.</p>
-      <a class="btn gold" href="account.html">Go to Sign In &rarr;</a>
-    </div>
-
-    <div id="admDash" style="display:none">
-      <div class="page-head">
-        <h1>Store Owner Dashboard</h1>
-        <p>Manage products &amp; photos, orders &amp; gift notes, promo codes, subscribers, reviews, and messages.</p>
-      </div>
-
-      <div class="two">
-        <div class="panel">
-          <h3 id="fHead" style="margin-bottom:.8rem">Add / Edit Product</h3>
-          <input type="hidden" id="pId">
-          <div class="fld"><label>Title</label><input id="pTit"></div>
-          <div class="fld"><label>Category</label>
-            <select id="pCat"><option>HOODIES</option><option>SWEATSHIRTS</option><option>T-SHIRTS</option><option>HOMEWARE</option><option>STATIONERY</option></select>
-          </div>
-          <div class="fld"><label>Scripture Theme</label>
-            <select id="pThm"><option>Faith &amp; Courage</option><option>Peace &amp; Rest</option><option>Grace &amp; Hope</option><option>Psalms</option></select>
-          </div>
-          <div class="fld"><label>Price (£)</label><input type="number" step="0.01" id="pPrc"></div>
-          <div class="fld"><label>Front Graphic Text</label><input id="pGrp"></div>
-          <div class="fld"><label>Scripture / Subtitle</label><input id="pVrs"></div>
-          <div class="fld"><label>Fallback Colour</label><input type="color" id="pBg" value="#215a63" style="height:38px"></div>
-          <div class="fld">
-            <label>Upload Main Photo</label>
-            <input type="file" id="pFile" accept="image/*" onchange="uploadProdImage(this)">
-            <div id="upStat" style="font-size:.78rem;color:var(--mut);margin-top:.25rem"></div>
-          </div>
-          <div class="fld"><label>Main Image URL</label><input id="pImg" placeholder="https://..."></div>
-          <div class="fld"><label>Extra Gallery Image URLs (comma-separated)</label><input id="pGal" placeholder="https://back.jpg, https://closeup.jpg"></div>
-          <div class="fld"><label>Description</label><textarea id="pDsc" rows="2"></textarea></div>
-          <div class="fld"><label><input type="checkbox" id="pFeat" style="width:auto"> Featured on Home Page</label></div>
-          <button class="btn gold" id="saveBtn" onclick="saveProd()">Save Product</button>
-          <button class="btn out" onclick="resetForm()">Clear</button>
-        </div>
-
-        <div class="panel">
-          <h3 style="margin-bottom:.8rem">Customer Orders &amp; Gift Notes</h3>
-          <div id="admOrds" style="overflow-x:auto"></div>
-        </div>
-      </div>
-
-      <div class="panel" style="margin:1.2rem 0">
-        <h3 style="margin-bottom:.8rem">All Products</h3>
-        <div id="admProds" style="overflow-x:auto"></div>
-      </div>
-
-      <div class="two">
-        <div class="panel">
-          <h3 style="margin-bottom:.8rem">Discount / Church Codes</h3>
-          <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem">
-            <input id="dcCode" placeholder="CODE (e.g. EASTER15)" style="flex:1;padding:.45rem;border:1px solid var(--bdr);border-radius:6px">
-            <input id="dcPct" type="number" placeholder="% Off" style="width:80px;padding:.45rem;border:1px solid var(--bdr);border-radius:6px">
-            <input id="dcMin" type="number" placeholder="Min £" style="width:85px;padding:.45rem;border:1px solid var(--bdr);border-radius:6px">
-            <button class="btn gold" onclick="addCode()">Add</button>
-          </div>
-          <div id="admCodes"></div>
-        </div>
-
-        <div class="panel">
-          <h3 style="margin-bottom:.8rem">Newsletter Subscribers</h3>
-          <div id="admSubs" style="max-height:220px;overflow-y:auto;font-size:.85rem"></div>
-        </div>
-      </div>
-
-      <div class="two" style="margin-top:1.2rem">
-        <div class="panel"><h3 style="margin-bottom:.8rem">Contact Inbox</h3><div id="admMsgs"></div></div>
-        <div class="panel"><h3 style="margin-bottom:.8rem">Customer Reviews</h3><div id="admRevs"></div></div>
-      </div>
-    </div>
-  </main>
+  <main id="admMain" style="max-width:1160px;margin:1.8rem auto;padding:0 1.2rem"></main>
   <div id="siteFooter"></div>
+
   <script>
-    const STAGES = ['Order Placed','Printing','Dispatched','Delivered'];
-
-    async function uploadProdImage(input){
-      const file = input.files && input.files[0];
-      if(!file || !App.sb) return;
-      const stat = document.getElementById('upStat');
-      stat.textContent = 'Uploading...';
-      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const path = `products/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
-      const {error} = await App.sb.storage.from('product-images').upload(path, file);
-      if(error){ stat.textContent = error.message; return toast(error.message); }
-      const {data} = App.sb.storage.from('product-images').getPublicUrl(path);
-      document.getElementById('pImg').value = data.publicUrl;
-      stat.textContent = 'Uploaded!';
-    }
-
     async function loadAdmin(){
-      const prods = await fetchProducts();
-      document.getElementById('admProds').innerHTML = `<table><thead><tr><th>Title</th><th>Theme</th><th>Price</th><th>Actions</th></tr></thead><tbody>` +
-        prods.map(p=>`<tr><td><strong>${p.title}</strong></td><td>${p.theme||'-'}</td><td>£${Number(p.price).toFixed(2)}</td>
-          <td style="display:flex;gap:.35rem">
-            <button class="btn out" style="padding:.25rem .6rem" onclick="editProd(${p.id})">Edit</button>
-            <button class="btn danger" style="padding:.25rem .6rem" onclick="delProd(${p.id})">Delete</button>
-          </td></tr>`).join('') + `</tbody></table>`;
+      const box = document.getElementById('admMain');
+      if(!App.sb){
+        box.innerHTML = `<div style="background:#fff;padding:1.5rem;border-radius:12px;border:1px solid var(--bdr)"><h2>Connect Supabase First</h2><p style="color:var(--mut)">Add your project URL and anon key in <code>config.js</code> to manage live orders, products, and discount codes.</p></div>`;
+        return;
+      }
+      if(!App.user || !App.isAdmin){
+        box.innerHTML = `<div style="background:#fff;padding:1.5rem;border-radius:12px;border:1px solid var(--bdr)"><h2>Admin Access Required</h2><p style="color:var(--mut);margin:.5rem 0 1rem">Sign in on the Account page with an email listed in your <code>admin_users</code> table.</p><a class="btn gold" href="account.html">Go to Sign In</a></div>`;
+        return;
+      }
 
-      const {data:ords} = await App.sb.from('orders').select('*').order('created_at',{ascending:false});
-      document.getElementById('admOrds').innerHTML = (!ords||!ords.length) ? '<p style="color:var(--mut)">No orders yet.</p>' :
-        `<table><thead><tr><th>Order</th><th>Customer &amp; Details</th><th>Total</th><th>Status</th></tr></thead><tbody>` +
-        ords.map(o=>`<tr>
-          <td><strong>${o.order_number}</strong><div style="font-size:.72rem;color:var(--mut)">${o.payment_status||''}</div></td>
-          <td>${o.customer_name}<div style="font-size:.74rem;color:var(--mut)">${o.customer_email}</div>
-            ${o.discount_code ? `<div style="font-size:.74rem;color:#1b6b3a">Code: ${o.discount_code}</div>` : ''}
-            ${o.gift_note ? `<div style="font-size:.75rem;background:var(--sand);padding:.25rem .4rem;border-radius:4px;margin-top:.2rem">🎁 "${o.gift_note}"</div>` : ''}
-          </td>
-          <td>£${Number(o.total).toFixed(2)}</td>
-          <td><select onchange="updOrd(${o.id},this.value,'${o.order_number}','${o.customer_email}')" style="padding:.25rem;border-radius:5px;border:1px solid var(--bdr)">
-            ${STAGES.map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}
-          </select></td></tr>`).join('') + `</tbody></table>`;
+      const [{data:orders},{data:prods},{data:codes},{data:subs}] = await Promise.all([
+        App.sb.from('orders').select('*').order('created_at',{ascending:false}),
+        App.sb.from('products').select('*').order('id',{ascending:true}),
+        App.sb.from('discount_codes').select('*').order('code',{ascending:true}),
+        App.sb.from('subscribers').select('*').order('created_at',{ascending:false})
+      ]);
 
-      const {data:codes} = await App.sb.from('discount_codes').select('*').order('created_at',{ascending:false});
-      document.getElementById('admCodes').innerHTML = (!codes||!codes.length) ? '<p style="color:var(--mut)">No codes yet.</p>' :
-        codes.map(c=>`<div style="display:flex;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--bdr);font-size:.85rem">
-          <span><strong>${c.code}</strong> · ${c.percent_off}% off (min £${Number(c.min_spend||0).toFixed(0)})</span>
-          <button class="btn danger" style="padding:.15rem .5rem;font-size:.74rem" onclick="delCode(${c.id})">Delete</button>
-        </div>`).join('');
+      box.innerHTML = `
+        <h1 style="font-family:Georgia,serif;margin-bottom:1.2rem">Store Admin Dashboard</h1>
 
-      const {data:subs} = await App.sb.from('subscribers').select('*').order('created_at',{ascending:false});
-      document.getElementById('admSubs').innerHTML = (!subs||!subs.length) ? '<p style="color:var(--mut)">No subscribers yet.</p>' :
-        subs.map(s=>`<div style="padding:.3rem 0;border-bottom:1px solid var(--bdr)">${s.email}</div>`).join('');
+        <section style="background:#fff;border:1px solid var(--bdr);border-radius:12px;padding:1.2rem;margin-bottom:1.5rem">
+          <h2 style="font-size:1.15rem;margin-bottom:.8rem">Orders (${(orders||[]).length})</h2>
+          <div style="display:grid;gap:.8rem">
+            ${(orders||[]).map(o => `
+              <div style="border:1px solid var(--bdr);border-radius:8px;padding:.85rem;font-size:.85rem">
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem">
+                  <strong>${o.order_number} · ${o.customer_name} (${o.customer_email})</strong>
+                  <span><strong>£${Number(o.total).toFixed(2)}</strong> · ${o.payment_status||'Recorded'}</span>
+                </div>
+                <div style="color:var(--mut);margin:.25rem 0">Ship to: ${o.shipping_address}</div>
+                ${o.gift_note ? `<div style="background:var(--sand);padding:.35rem .6rem;border-radius:6px;margin:.3rem 0">🎁 Gift Note: ${o.gift_note}</div>` : ''}
+                <div style="display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.55rem;align-items:center">
+                  <select id="st-${o.id}" style="padding:.38rem;border:1px solid var(--bdr);border-radius:6px">
+                    ${['Order Placed','Printing','Quality Check','Dispatched','Delivered'].map(s => `<option ${o.status===s?'selected':''}>${s}</option>`).join('')}
+                  </select>
+                  <input id="cr-${o.id}" placeholder="Courier (e.g. Royal Mail)" value="${o.courier_name||''}" style="padding:.38rem .55rem;border:1px solid var(--bdr);border-radius:6px">
+                  <input id="tr-${o.id}" placeholder="Tracking Number" value="${o.tracking_number||''}" style="padding:.38rem .55rem;border:1px solid var(--bdr);border-radius:6px">
+                  <button class="btn gold" style="padding:.38rem .75rem;font-size:.8rem" onclick="saveOrder(${o.id}, '${o.order_number}', '${o.customer_email}', '${o.customer_name.replace(/'/g,"")}')">Save &amp; Notify</button>
+                </div>
+              </div>`).join('') || '<p style="color:var(--mut)">No orders yet.</p>'}
+          </div>
+        </section>
 
-      const {data:msgs} = await App.sb.from('contact_messages').select('*').order('created_at',{ascending:false});
-      document.getElementById('admMsgs').innerHTML = (!msgs||!msgs.length) ? '<p style="color:var(--mut)">No messages.</p>' :
-        msgs.map(m=>`<div style="border-bottom:1px solid var(--bdr);padding:.5rem 0"><div style="display:flex;justify-content:space-between"><strong>${m.name}</strong><button class="btn out" style="padding:.15rem .5rem;font-size:.74rem" onclick="delMsg(${m.id})">Delete</button></div><div style="font-size:.76rem;color:var(--mut)">${m.email}</div><p style="font-size:.84rem">${m.message}</p></div>`).join('');
+        <section style="background:#fff;border:1px solid var(--bdr);border-radius:12px;padding:1.2rem;margin-bottom:1.5rem">
+          <h2 style="font-size:1.15rem;margin-bottom:.8rem">Add New Product</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.6rem">
+            <input id="pTitle" placeholder="Product Title" style="padding:.48rem;border:1px solid var(--bdr);border-radius:6px">
+            <select id="pCat" style="padding:.48rem;border:1px solid var(--bdr);border-radius:6px">
+              <option>HOODIES</option><option>SWEATSHIRTS</option><option>T-SHIRTS</option><option>HOMEWARE</option><option>STATIONERY</option>
+            </select>
+            <select id="pTheme" style="padding:.48rem;border:1px solid var(--bdr);border-radius:6px">
+              <option>Faith &amp; Courage</option><option>Peace &amp; Rest</option><option>Grace &amp; Hope</option><option>Psalms</option>
+            </select>
+            <input id="pPrice" type="number" step="0.01" placeholder="Price (£)" style="padding:.48rem;border:1px solid var(--bdr);border-radius:6px">
+            <input id="pVerse" placeholder="Verse (e.g. Psalm 46:10)" style="padding:.48rem;border:1px solid var(--bdr);border-radius:6px">
+            <input id="pImg" placeholder="Main Image URL (optional)" style="padding:.48rem;border:1px solid var(--bdr);border-radius:6px">
+            <input id="pDesc" placeholder="Short Description" style="grid-column:1/-1;padding:.48rem;border:1px solid var(--bdr);border-radius:6px">
+            <button class="btn gold" onclick="createProduct()">Add Product</button>
+          </div>
+          <div style="margin-top:1rem;display:grid;gap:.4rem;font-size:.84rem">
+            ${(prods||[]).map(p => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--bdr);padding:.35rem 0"><span>${p.title} (${p.category}) — £${Number(p.price).toFixed(2)}</span><button class="btn out" style="padding:.2rem .55rem;font-size:.76rem" onclick="delProduct(${p.id})">Delete</button></div>`).join('')}
+          </div>
+        </section>
 
-      const {data:revs} = await App.sb.from('reviews').select('*').order('created_at',{ascending:false});
-      document.getElementById('admRevs').innerHTML = (!revs||!revs.length) ? '<p style="color:var(--mut)">No reviews.</p>' :
-        revs.map(r=>`<div style="border-bottom:1px solid var(--bdr);padding:.5rem 0"><div style="display:flex;justify-content:space-between"><strong>${r.customer_name} · ${r.rating}★</strong><button class="btn danger" style="padding:.15rem .5rem;font-size:.74rem" onclick="delRev(${r.id})">Delete</button></div><p style="font-size:.84rem">${r.comment}</p></div>`).join('');
+        <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.2rem">
+          <div style="background:#fff;border:1px solid var(--bdr);border-radius:12px;padding:1.2rem">
+            <h2 style="font-size:1.1rem;margin-bottom:.7rem">Discount Codes</h2>
+            <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem">
+              <input id="dcCode" placeholder="CODE" style="flex:1;padding:.42rem;border:1px solid var(--bdr);border-radius:6px">
+              <input id="dcPct" type="number" placeholder="% Off" style="width:75px;padding:.42rem;border:1px solid var(--bdr);border-radius:6px">
+              <input id="dcMin" type="number" placeholder="Min £" style="width:75px;padding:.42rem;border:1px solid var(--bdr);border-radius:6px">
+              <button class="btn gold" onclick="addCode()">Save</button>
+            </div>
+            ${(codes||[]).map(c => `<div style="font-size:.84rem;padding:.3rem 0;border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between"><span><strong>${c.code}</strong> (${c.percent_off}% off, min £${Number(c.min_spend||0).toFixed(0)})</span><button class="btn out" style="padding:.15rem .5rem;font-size:.75rem" onclick="delCode('${c.code}')">Delete</button></div>`).join('')}
+          </div>
+
+          <div style="background:#fff;border:1px solid var(--bdr);border-radius:12px;padding:1.2rem">
+            <h2 style="font-size:1.1rem;margin-bottom:.7rem">Newsletter Subscribers (${(subs||[]).length})</h2>
+            <div style="max-height:190px;overflow-y:auto;font-size:.84rem">
+              ${(subs||[]).map(s => `<div style="padding:.28rem 0;border-bottom:1px solid var(--bdr)">${s.email}</div>`).join('') || '<p style="color:var(--mut)">No subscribers yet.</p>'}
+            </div>
+          </div>
+        </section>`;
     }
 
-    function editProd(id){
-      const p = App.products.find(x=>x.id===id); if(!p) return;
-      document.getElementById('fHead').textContent = 'Editing: ' + p.title;
-      document.getElementById('pId').value = p.id;
-      document.getElementById('pTit').value = p.title;
-      document.getElementById('pCat').value = p.category;
-      document.getElementById('pThm').value = p.theme || 'Faith & Courage';
-      document.getElementById('pPrc').value = p.price;
-      document.getElementById('pGrp').value = p.graphic_text||'';
-      document.getElementById('pVrs').value = p.verse||'';
-      document.getElementById('pBg').value = p.bg_color||'#215a63';
-      document.getElementById('pImg').value = p.image_url||'';
-      document.getElementById('pGal').value = (p.gallery_urls||[]).join(', ');
-      document.getElementById('pDsc').value = p.description||'';
-      document.getElementById('pFeat').checked = !!p.featured;
-      window.scrollTo({top:0,behavior:'smooth'});
+    async function saveOrder(id, order_number, customer_email, customer_name){
+      const status = document.getElementById('st-'+id).value;
+      const courier_name = document.getElementById('cr-'+id).value.trim();
+      const tracking_number = document.getElementById('tr-'+id).value.trim();
+      const {error} = await App.sb.from('orders').update({status, courier_name, tracking_number}).eq('id', id);
+      if(error) return toast(error.message);
+      if(status === 'Dispatched'){
+        await App.sb.functions.invoke('send-order-email', {
+          body: { type:'dispatched', order_number, customer_email, customer_name, courier_name, tracking_number }
+        });
+      }
+      toast(`Order ${order_number} updated!`);
     }
 
-    function resetForm(){
-      document.getElementById('fHead').textContent = 'Add / Edit Product';
-      ['pId','pTit','pPrc','pGrp','pVrs','pImg','pGal','pDsc'].forEach(id=>document.getElementById(id).value='');
-      document.getElementById('pFeat').checked = false;
+    async function createProduct(){
+      const title = document.getElementById('pTitle').value.trim();
+      const category = document.getElementById('pCat').value;
+      const theme = document.getElementById('pTheme').value;
+      const price = Number(document.getElementById('pPrice').value || 0);
+      const verse = document.getElementById('pVerse').value.trim();
+      const image_url = document.getElementById('pImg').value.trim() || null;
+      const description = document.getElementById('pDesc').value.trim();
+      if(!title || !price) return toast('Enter product title and price');
+      const {error} = await App.sb.from('products').insert([{title, category, theme, price, verse, graphic_text:title.toUpperCase(), image_url, description, featured:true}]);
+      if(error) return toast(error.message);
+      toast('Product added'); loadAdmin();
     }
 
-    async function saveProd(){
-      const id = document.getElementById('pId').value;
-      const gal = document.getElementById('pGal').value.split(',').map(s=>s.trim()).filter(Boolean);
-      const row = {
-        title: document.getElementById('pTit').value.trim(),
-        category: document.getElementById('pCat').value,
-        theme: document.getElementById('pThm').value,
-        price: Number(document.getElementById('pPrc').value),
-        graphic_text: document.getElementById('pGrp').value.trim(),
-        verse: document.getElementById('pVrs').value.trim(),
-        bg_color: document.getElementById('pBg').value,
-        image_url: document.getElementById('pImg').value.trim() || null,
-        gallery_urls: gal,
-        description: document.getElementById('pDsc').value.trim(),
-        featured: document.getElementById('pFeat').checked
-      };
-      if(!row.title || !row.price) return toast('Title and price are required');
-      const res = id ? await App.sb.from('products').update(row).eq('id',id) : await App.sb.from('products').insert([row]);
-      if(res.error) return toast(res.error.message);
-      toast('Product saved!'); resetForm(); loadAdmin();
+    async function delProduct(id){
+      await App.sb.from('products').delete().eq('id', id);
+      toast('Product deleted'); loadAdmin();
     }
 
     async function addCode(){
       const code = document.getElementById('dcCode').value.trim().toUpperCase();
-      const percent_off = Number(document.getElementById('dcPct').value);
+      const percent_off = Number(document.getElementById('dcPct').value || 10);
       const min_spend = Number(document.getElementById('dcMin').value || 0);
-      if(!code || !percent_off) return toast('Enter code and % off');
-      const {error} = await App.sb.from('discount_codes').insert([{code, percent_off, min_spend, active:true}]);
-      if(error) return toast(error.message);
-      document.getElementById('dcCode').value=''; document.getElementById('dcPct').value='';
+      if(!code) return toast('Enter a code');
+      await App.sb.from('discount_codes').upsert([{code, percent_off, min_spend, active:true}]);
+      toast('Discount code saved'); loadAdmin();
+    }
+
+    async function delCode(code){
+      await App.sb.from('discount_codes').delete().eq('code', code);
       loadAdmin();
     }
 
-    async function delCode(id){ await App.sb.from('discount_codes').delete().eq('id',id); loadAdmin(); }
-    async function delProd(id){ if(confirm('Delete product?')){ await App.sb.from('products').delete().eq('id',id); loadAdmin(); } }
-    async function updOrd(id, status, order_number, customer_email){
-      await App.sb.from('orders').update({status}).eq('id',id);
-      if(window.EMAILS_ENABLED){
-        await App.sb.functions.invoke('send-order-email', { body:{ order_number, customer_email, status } });
-      }
-      toast('Order updated to ' + status);
-    }
-    async function delMsg(id){ await App.sb.from('contact_messages').delete().eq('id',id); loadAdmin(); }
-    async function delRev(id){ await App.sb.from('reviews').delete().eq('id',id); loadAdmin(); }
-
-    bootApp('admin', async () => {
-      if(App.isAdmin){
-        document.getElementById('admLock').style.display = 'none';
-        document.getElementById('admDash').style.display = 'block';
-        loadAdmin();
-      }
-    });
+    bootApp('admin', loadAdmin);
   </script>
 </body>
 </html>
