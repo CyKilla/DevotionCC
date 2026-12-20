@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Shop | Devotion Christian Clothing</title>
+  <title>Shop Collection | Devotion Christian Clothing</title>
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
@@ -12,45 +12,56 @@
 <body>
   <div id="siteHeader"></div>
   <main>
-    <div class="page-head" style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.5rem">
-      <div>
-        <h1>Devotion Shop</h1>
-        <p>Ethically made apparel, homeware, and Scripture stationery.</p>
+    <div class="page-head">
+      <h1>Shop the Collection</h1>
+      <p>Filter by garment type or Scripture theme — every piece is printed ethically to order in the UK.</p>
+    </div>
+
+    <div class="panel" style="margin-bottom:1.4rem;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between">
+      <div style="display:flex;gap:.45rem;flex-wrap:wrap" id="catBtns">
+        <button class="btn gold" onclick="setCat('ALL',this)">All</button>
+        <button class="btn out" onclick="setCat('HOODIES',this)">Hoodies</button>
+        <button class="btn out" onclick="setCat('SWEATSHIRTS',this)">Sweatshirts</button>
+        <button class="btn out" onclick="setCat('T-SHIRTS',this)">T-Shirts</button>
+        <button class="btn out" onclick="setCat('HOMEWARE',this)">Homeware</button>
+        <button class="btn out" onclick="setCat('STATIONERY',this)">Stationery</button>
       </div>
-      <span id="shopCnt" style="font-size:.86rem;color:var(--mut)"></span>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <select id="thmSel" onchange="renderShop()" style="padding:.48rem .7rem;border:1px solid var(--bdr);border-radius:8px;font-size:.84rem">
+          <option value="ALL">All Scripture Themes</option>
+          <option value="Faith & Courage">Faith &amp; Courage</option>
+          <option value="Peace & Rest">Peace &amp; Rest</option>
+          <option value="Grace & Hope">Grace &amp; Hope</option>
+          <option value="Psalms">Psalms</option>
+        </select>
+        <input id="qSearch" oninput="renderShop()" placeholder="Search title or verse..." style="padding:.48rem .75rem;border:1px solid var(--bdr);border-radius:8px;font-size:.84rem">
+      </div>
     </div>
 
-    <div class="cats" id="catBar">
-      <button class="cbtn active" data-c="ALL" onclick="setCat('ALL')">ALL</button>
-      <button class="cbtn" data-c="HOODIES" onclick="setCat('HOODIES')">HOODIES</button>
-      <button class="cbtn" data-c="SWEATSHIRTS" onclick="setCat('SWEATSHIRTS')">SWEATSHIRTS</button>
-      <button class="cbtn" data-c="T-SHIRTS" onclick="setCat('T-SHIRTS')">T-SHIRTS</button>
-      <button class="cbtn" data-c="HOMEWARE" onclick="setCat('HOMEWARE')">HOMEWARE</button>
-      <button class="cbtn" data-c="STATIONERY" onclick="setCat('STATIONERY')">STATIONERY</button>
-    </div>
-
-    <div class="grid" id="shopGrid"></div>
+    <div id="shopGrid" class="grid"></div>
   </main>
   <div id="siteFooter"></div>
   <script>
-    let curCat = new URLSearchParams(location.search).get('cat') || 'ALL';
-
-    function setCat(cat){
-      curCat = cat;
-      document.querySelectorAll('#catBar .cbtn').forEach(b => {
-        b.classList.toggle('active', b.dataset.c === cat);
-      });
-      const list = cat === 'ALL' ? App.products : App.products.filter(p => p.category === cat);
-      document.getElementById('shopCnt').textContent = `${list.length} item(s)`;
+    let curCat = 'ALL';
+    function setCat(c, btn){
+      curCat = c;
+      document.querySelectorAll('#catBtns button').forEach(b => b.className = 'btn out');
+      btn.className = 'btn gold';
+      renderShop();
+    }
+    function renderShop(){
+      const thm = document.getElementById('thmSel').value;
+      const q = document.getElementById('qSearch').value.trim().toLowerCase();
+      const list = App.products.filter(p =>
+        (curCat === 'ALL' || p.category === curCat) &&
+        (thm === 'ALL' || (p.theme || '') === thm) &&
+        (!q || (p.title + ' ' + (p.verse||'') + ' ' + (p.graphic_text||'')).toLowerCase().includes(q))
+      );
       document.getElementById('shopGrid').innerHTML = list.length
         ? list.map(productCardHTML).join('')
-        : `<p style="color:var(--mut)">No products in this department yet.</p>`;
+        : `<p style="color:var(--mut)">No items match that filter yet.</p>`;
     }
-
-    bootApp('shop', async () => {
-      await fetchProducts();
-      setCat(curCat);
-    });
+    bootApp('shop', async () => { await fetchProducts(); renderShop(); });
   </script>
 </body>
 </html>

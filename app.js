@@ -76,8 +76,7 @@ function quickAdd(id){
   const p = App.products.find(x => Number(x.id) === Number(id));
   if(!p) return;
   const sel = document.getElementById('sz-' + id);
-  const size = sel ? sel.value : 'Standard';
-  addToCart(p, size, 1);
+  addToCart(p, sel ? sel.value : 'Standard', 1);
 }
 
 function addToCart(p, size='M', qty=1){
@@ -122,7 +121,6 @@ async function applyPromo(){
   const inp = document.getElementById('promoIn');
   const code = (inp ? inp.value : '').trim().toUpperCase();
   if(!code) return toast('Enter a discount code');
-
   let found = null;
   if(App.sb){
     const {data} = await App.sb.from('discount_codes').select('*').eq('code', code).eq('active', true).maybeSingle();
@@ -130,12 +128,9 @@ async function applyPromo(){
   }
   if(!found && code === 'WELCOME10') found = {code:'WELCOME10', percent_off:10, min_spend:0};
   if(!found && code === 'YOUTH15') found = {code:'YOUTH15', percent_off:15, min_spend:100};
-
   if(!found) return toast('Invalid or expired discount code');
   const {sub} = cartTotals();
-  if(sub < Number(found.min_spend || 0)){
-    return toast(`Code ${found.code} requires £${Number(found.min_spend).toFixed(2)} minimum spend`);
-  }
+  if(sub < Number(found.min_spend || 0)) return toast(`Requires £${Number(found.min_spend).toFixed(2)} minimum spend`);
   App.promo = found;
   localStorage.setItem('dev_promo', JSON.stringify(found));
   renderDrawer();
@@ -165,13 +160,10 @@ function renderDrawer(){
   }
   const {sub, disc, ship, total} = cartTotals();
   box.innerHTML = `
-    <div style="display:grid;gap:.65rem;max-height:220px;overflow-y:auto;padding-right:.25rem">
+    <div style="display:grid;gap:.65rem;max-height:210px;overflow-y:auto;padding-right:.25rem">
       ${App.cart.map(i => `
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bdr);padding-bottom:.5rem;font-size:.85rem">
-          <div>
-            <strong>${i.title}</strong>
-            <div style="font-size:.76rem;color:var(--mut)">Size: ${i.size} · £${i.price.toFixed(2)}</div>
-          </div>
+          <div><strong>${i.title}</strong><div style="font-size:.76rem;color:var(--mut)">Size: ${i.size} · £${i.price.toFixed(2)}</div></div>
           <div style="display:flex;align-items:center;gap:.35rem">
             <button class="btn out" style="padding:.15rem .45rem" onclick="changeQty('${i.key}',-1)">-</button>
             <span>${i.qty}</span>
@@ -179,24 +171,19 @@ function renderDrawer(){
           </div>
         </div>`).join('')}
     </div>
-
     <div style="margin-top:.75rem;display:flex;gap:.4rem">
-      <input id="promoIn" placeholder="Promo / Church code (e.g. WELCOME10)" value="${App.promo?App.promo.code:''}" style="flex:1;padding:.45rem .6rem;border:1px solid var(--bdr);border-radius:6px;font-size:.82rem">
-      ${App.promo
-        ? `<button class="btn out" style="padding:.4rem .65rem;font-size:.78rem" onclick="clearPromo()">Remove</button>`
-        : `<button class="btn out" style="padding:.4rem .65rem;font-size:.78rem" onclick="applyPromo()">Apply</button>`}
+      <input id="promoIn" placeholder="Promo code (e.g. WELCOME10)" value="${App.promo?App.promo.code:''}" style="flex:1;padding:.45rem .6rem;border:1px solid var(--bdr);border-radius:6px;font-size:.82rem">
+      ${App.promo ? `<button class="btn out" style="padding:.4rem .65rem;font-size:.78rem" onclick="clearPromo()">Remove</button>` : `<button class="btn out" style="padding:.4rem .65rem;font-size:.78rem" onclick="applyPromo()">Apply</button>`}
     </div>
-
     <div style="margin-top:.75rem;font-size:.85rem;background:var(--sand);padding:.7rem;border-radius:8px;display:grid;gap:.25rem">
       <div style="display:flex;justify-content:space-between"><span>Subtotal</span><span>£${sub.toFixed(2)}</span></div>
       ${disc > 0 ? `<div style="display:flex;justify-content:space-between;color:#1b6b3a"><span>Discount (${App.promo.code})</span><span>-£${disc.toFixed(2)}</span></div>` : ''}
       <div style="display:flex;justify-content:space-between"><span>UK Delivery (Free £60+)</span><span>${ship===0?'FREE':'£'+ship.toFixed(2)}</span></div>
-      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:.96rem;border-top:1px solid var(--bdr);padding-top:.35rem;margin-top:.2rem"><span>Total</span><span>£${total.toFixed(2)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:.96rem;border-top:1px solid var(--bdr);padding-top:.35rem"><span>Total</span><span>£${total.toFixed(2)}</span></div>
     </div>
-
     <div style="margin-top:.75rem;display:grid;gap:.45rem">
       <input id="coName" placeholder="Full Name" value="${App.user?.user_metadata?.full_name||''}" style="padding:.48rem .65rem;border:1px solid var(--bdr);border-radius:6px;font-size:.84rem">
-      <input id="coEmail" type="email" placeholder="Email for Order Confirmation" value="${App.user?.email||''}" style="padding:.48rem .65rem;border:1px solid var(--bdr);border-radius:6px;font-size:.84rem">
+      <input id="coEmail" type="email" placeholder="Email Address" value="${App.user?.email||''}" style="padding:.48rem .65rem;border:1px solid var(--bdr);border-radius:6px;font-size:.84rem">
       <input id="coAddr" placeholder="UK Delivery Address & Postcode" style="padding:.48rem .65rem;border:1px solid var(--bdr);border-radius:6px;font-size:.84rem">
       <textarea id="coGift" rows="2" placeholder="Optional Free Gift Note (printed on card inside parcel)" style="padding:.48rem .65rem;border:1px solid var(--bdr);border-radius:6px;font-size:.82rem"></textarea>
       <button class="btn gold" id="coBtn" style="width:100%" onclick="placeOrder()">Complete Order (£${total.toFixed(2)})</button>
@@ -208,36 +195,26 @@ async function placeOrder(){
   const customer_email = document.getElementById('coEmail').value.trim();
   const shipping_address = document.getElementById('coAddr').value.trim();
   const gift_note = document.getElementById('coGift').value.trim();
-  if(!customer_name || !customer_email || !shipping_address){
-    return toast('Please fill in your name, email, and UK address');
-  }
-  const {disc, total} = cartTotals();
+  if(!customer_name || !customer_email || !shipping_address) return toast('Please fill in your name, email, and UK address');
+  const {disc, ship, total} = cartTotals();
   const order_number = 'DEV-' + Math.floor(100000 + Math.random()*900000);
   const btn = document.getElementById('coBtn');
   btn.disabled = true; btn.textContent = 'Processing...';
 
   const payload = {
-    order_number,
-    customer_name,
-    customer_email,
-    shipping_address,
-    items: App.cart,
-    total,
-    status: 'Order Placed',
+    order_number, customer_name, customer_email, shipping_address,
+    items: App.cart, total, status: 'Order Placed',
     discount_code: App.promo ? App.promo.code : null,
-    discount_amount: disc,
-    gift_note: gift_note || null,
+    discount_amount: disc, gift_note: gift_note || null,
     payment_status: window.STRIPE_ENABLED ? 'Awaiting Stripe' : 'Order Recorded'
   };
 
   if(App.sb){
     const {error} = await App.sb.from('orders').insert([payload]);
     if(error){ btn.disabled = false; btn.textContent = 'Complete Order'; return toast('Order error: ' + error.message); }
-
-    // If Stripe Edge Function is enabled in config.js, redirect to Stripe Checkout (Cards, Apple Pay, Google Pay)
     if(window.STRIPE_ENABLED){
       const {data, error:fnErr} = await App.sb.functions.invoke('create-checkout', {
-        body: { order_number, customer_email, items: App.cart, discount_percent: App.promo?.percent_off || 0 }
+        body: { order_number, customer_email, items: App.cart, shipping: ship, discount_percent: App.promo?.percent_off || 0, origin: window.location.origin + window.location.pathname.replace(/[^/]*$/, '') }
       });
       if(!fnErr && data?.url){
         App.cart = []; App.promo = null; localStorage.removeItem('dev_promo'); saveCart();
@@ -246,7 +223,6 @@ async function placeOrder(){
       }
     }
   }
-
   App.cart = []; App.promo = null; localStorage.removeItem('dev_promo'); saveCart();
   toggleCart(false);
   toast(`Order ${order_number} placed!`);
@@ -257,11 +233,9 @@ async function joinNewsletter(){
   const el = document.getElementById('nlEmail');
   const email = (el ? el.value : '').trim();
   if(!email || !email.includes('@')) return toast('Please enter a valid email address');
-  if(App.sb){
-    await App.sb.from('subscribers').insert([{email}]);
-  }
+  if(App.sb) await App.sb.from('subscribers').insert([{email}]);
   if(el) el.value = '';
-  document.getElementById('nlMsg').innerHTML = `Welcome! Use code <strong>WELCOME10</strong> at checkout for 10% off your first order.`;
+  document.getElementById('nlMsg').innerHTML = `Welcome! Use code <strong>WELCOME10</strong> at checkout for 10% off.`;
 }
 
 function renderShell(active){
@@ -302,32 +276,30 @@ function renderShell(active){
       <div style="max-width:1160px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.6rem">
         <div>
           <div style="font-family:Georgia,serif;color:#fff;font-size:1.2rem;margin-bottom:.4rem">DEVOTION CHRISTIAN CLOTHING</div>
-          <p style="font-size:.84rem;opacity:.82">Heavyweight ethical Christian streetwear &amp; lifestyle pieces, printed to order in the UK.</p>
+          <p style="font-size:.84rem;opacity:.82">Heavyweight ethical Christian apparel &amp; lifestyle pieces, printed to order in the UK.</p>
         </div>
         <div>
-          <div style="color:#ebd09e;font-weight:700;font-size:.82rem;letter-spacing:.1em;margin-bottom:.5rem">QUICK LINKS</div>
-          <div style="display:grid;gap:.3rem;font-size:.84rem">
-            <a href="shop.html" style="color:#d9dede;text-decoration:none">Shop Collection</a>
-            <a href="track.html" style="color:#d9dede;text-decoration:none">Track My Order</a>
-            <a href="reviews.html" style="color:#d9dede;text-decoration:none">Customer Reviews</a>
-            <a href="contact.html" style="color:#d9dede;text-decoration:none">Church &amp; Youth Bulk Orders</a>
-          </div>
-        </div>
-        <div>
-          <div style="color:#ebd09e;font-weight:700;font-size:.82rem;letter-spacing:.1em;margin-bottom:.5rem">JOIN THE COMMUNITY (10% OFF)</div>
-          <p style="font-size:.82rem;opacity:.85;margin-bottom:.55rem">Get new Scripture drops first + instant 10% welcome code.</p>
+          <strong style="color:#fff;font-size:.88rem">Join the Community (Get 10% Off)</strong>
+          <p style="font-size:.8rem;opacity:.8;margin:.3rem 0 .6rem">Receive early access to seasonal Scripture drops + instant welcome code.</p>
           <div style="display:flex;gap:.4rem">
             <input id="nlEmail" type="email" placeholder="you@example.co.uk" style="flex:1;padding:.48rem .65rem;border-radius:6px;border:none;font-size:.84rem">
-            <button class="btn gold" style="padding:.48rem .85rem;font-size:.82rem" onclick="joinNewsletter()">Join</button>
+            <button class="btn gold" onclick="joinNewsletter()">Join</button>
           </div>
-          <div id="nlMsg" style="font-size:.8rem;color:#ebd09e;margin-top:.45rem"></div>
+          <div id="nlMsg" style="font-size:.78rem;color:#ebd09e;margin-top:.4rem"></div>
+        </div>
+        <div style="font-size:.84rem;display:grid;gap:.35rem;align-content:start">
+          <strong style="color:#fff">Quick Links</strong>
+          <a href="shop.html" style="color:#d9dede;text-decoration:none">Shop Collection</a>
+          <a href="track.html" style="color:#d9dede;text-decoration:none">Track Your Order</a>
+          <a href="reviews.html" style="color:#d9dede;text-decoration:none">Customer Reviews</a>
+          <a href="contact.html" style="color:#d9dede;text-decoration:none">Bulk Church Orders &amp; Contact</a>
         </div>
       </div>
     </footer>`;
   updateCartBadge();
 }
 
-async function bootApp(activePage, cb){
+async function bootApp(activePage, onReady){
   initSupabase();
   if(App.sb){
     const {data:{session}} = await App.sb.auth.getSession();
@@ -338,5 +310,5 @@ async function bootApp(activePage, cb){
     }
   }
   renderShell(activePage);
-  if(cb) await cb();
+  if(typeof onReady === 'function') await onReady();
 }
