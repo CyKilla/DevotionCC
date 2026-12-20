@@ -8,7 +8,7 @@ const cors = {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2023-10-16" });
+  const stripe = new Stripe(Deno.env.get("sb_secret_zfdD8mNSxnWsHLbOfzjh_g_z9qPXDx5") || "", { apiVersion: "2023-10-16" });
   const { order_number, customer_email, items, shipping, discount_percent, origin } = await req.json();
 
   const factor = 1 - (Number(discount_percent || 0) / 100);
